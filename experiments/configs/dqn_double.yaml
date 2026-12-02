@@ -3,7 +3,7 @@ algorithm: DoubleDQN
 environment: ALE/Pong-v5
 
 model:
-  activation: leaky_relu
+  activation: relu
   double_dqn: true
 
 training:

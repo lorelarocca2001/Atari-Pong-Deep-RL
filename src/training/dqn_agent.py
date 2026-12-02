@@ -17,7 +17,7 @@ class DQNAgent:
         device: torch.device,
         learning_rate: float = 1e-4,
         gamma: float = 0.99,
-        activation: str = "leaky_relu",
+        activation: str = "relu",
         double_dqn: bool = False
     ):
         """

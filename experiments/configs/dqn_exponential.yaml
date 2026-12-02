@@ -4,7 +4,7 @@ algorithm: DQN
 environment: ALE/Pong-v5
 
 model:
-  activation: leaky_relu
+  activation: relu
 
 training:
   total_steps: 6000000
