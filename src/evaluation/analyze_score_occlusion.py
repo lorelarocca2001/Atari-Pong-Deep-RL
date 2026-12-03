@@ -17,7 +17,7 @@ def mask_score(frame):
     """Remove the score area above the first horizontal court border."""
     if frame.shape != (210, 160, 3):
         raise ValueError(f"Unexpected RGB frame shape: {frame.shape}")
-    background = frame[0, 0].copy()
+    background = frame[100, 80].copy()
     # Detect the bright, uniform horizontal boundary, not the digits.
     candidates = [y for y in range(10, 45)
                   if np.mean(np.all(frame[y] == frame[y, 0], axis=1)) > .95
