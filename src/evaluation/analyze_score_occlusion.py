@@ -1,6 +1,7 @@
 """Evaluate score occlusion on a trained Pong DQN; run as a module from repo root."""
 import argparse
 import csv
+import random
 from pathlib import Path
 
 import cv2
@@ -14,13 +15,12 @@ from src.utils.preprocessing import preprocess_frame
 
 
 def mask_score(frame):
+    """Remove the fixed score region using its dominant RGB color."""
     if frame.shape != (210, 160, 3):
         raise ValueError(f"Unexpected RGB frame shape: {frame.shape}")
     masked = frame.copy()
     pixels = frame[:22].reshape(-1, 3)
-    colors, counts = np.unique(
-        pixels, axis=0, return_counts=True
-    )
+    colors, counts = np.unique(pixels, axis=0, return_counts=True)
     background = colors[np.argmax(counts)].copy()
     masked[:22] = background
     return masked
@@ -43,9 +43,13 @@ def make_env(occlude):
     return env
 
 
-@torch.inference_mode()
-def choose(network, state, device):
-    return int(network(torch.as_tensor(state, device=device).unsqueeze(0)).argmax(1).item())
+def choose(network, state, device, epsilon=0.0, rng=None):
+    if rng is not None and rng.random() < epsilon:
+        return rng.randrange(3)
+    with torch.no_grad():
+        state_tensor = torch.as_tensor(state, device=device).unsqueeze(0)
+        q_values = network(state_tensor)
+        return int(q_values.argmax(dim=1).item())
 
 
 def preview(network, device, seed, output):
@@ -77,16 +81,17 @@ def preview(network, device, seed, output):
         env.close()
 
 
-def evaluate(network, device, seeds, occlude):
+def evaluate(network, device, seeds, occlude, epsilon):
     env = make_env(occlude)
     rows = []
     condition = 'score_occlusion' if occlude else 'original'
     try:
         for seed in seeds:
+            rng = random.Random(seed)
             state = env.reset(seed=seed)
             total = won = lost = steps = 0
             while True:
-                state, _, terminated, truncated, info = env.step(choose(network, state, device))
+                state, _, terminated, truncated, info = env.step(choose(network, state, device, epsilon, rng))
                 reward = info['original_reward']
                 total += reward; won += max(0, reward); lost += max(0, -reward); steps += 1
                 if terminated or truncated:
@@ -108,12 +113,15 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--checkpoint', required=True)
     parser.add_argument('--episodes', type=int, default=100)
+    parser.add_argument('--epsilon', type=float, default=0.01)
     parser.add_argument('--seed-start', type=int, default=1000)
     parser.add_argument('--output-dir', default='experiments/results/score_occlusion')
     parser.add_argument('--preview-only', action='store_true')
     args = parser.parse_args()
     if args.episodes < 1:
         parser.error('--episodes must be positive')
+    if not 0.0 <= args.epsilon <= 1.0:
+        parser.error('--epsilon must be between 0 and 1')
     output = Path(args.output_dir); output.mkdir(parents=True, exist_ok=True)
     device = torch.device('cuda:0' if torch.cuda.is_available() else 'cpu')
     checkpoint = torch.load(args.checkpoint, map_location='cpu', weights_only=True, mmap=True)
@@ -121,19 +129,20 @@ def main():
     network = DQN(num_actions=3, activation=activation).to(device)
     network.load_state_dict(checkpoint['online_network']); network.eval()
     step = int(checkpoint['step']); del checkpoint
-    print(f'Checkpoint step: {step:,} | activation: {activation} | device: {device} | epsilon: 0')
+    print(f'Checkpoint step: {step:,} | activation: {activation} | device: {device} | epsilon: {args.epsilon}')
     preview(network, device, args.seed_start, output)
     if args.preview_only:
         return
     seeds = range(args.seed_start, args.seed_start + args.episodes)
-    original = evaluate(network, device, seeds, False)
-    masked = evaluate(network, device, seeds, True)
+    original = evaluate(network, device, seeds, False, args.epsilon)
+    masked = evaluate(network, device, seeds, True, args.epsilon)
     write_csv(output / 'episode_results.csv', original + masked)
     metrics = []
     for rows in (original, masked):
         rewards = np.array([r['reward'] for r in rows])
-        metrics.append(dict(condition=rows[0]['condition'], checkpoint_step=step, epsilon=0,
+        metrics.append(dict(condition=rows[0]['condition'], checkpoint_step=step, epsilon=args.epsilon,
                             episodes=len(rows), mean_reward=rewards.mean(), std_reward=rewards.std(),
+                            median_reward=np.median(rewards), min_reward=rewards.min(), max_reward=rewards.max(),
                             win_rate=100 * np.mean(rewards > 0),
                             mean_points_lost=np.mean([r['points_lost'] for r in rows]),
                             truncated_episodes=sum(r['truncated'] for r in rows)))
@@ -153,3 +162,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+
