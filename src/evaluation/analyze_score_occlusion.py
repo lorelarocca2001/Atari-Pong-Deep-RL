@@ -14,19 +14,15 @@ from src.utils.preprocessing import preprocess_frame
 
 
 def mask_score(frame):
-    """Remove the score area above the first horizontal court border."""
     if frame.shape != (210, 160, 3):
         raise ValueError(f"Unexpected RGB frame shape: {frame.shape}")
-    background = frame[100, 80].copy()
-    # Detect the bright, uniform horizontal boundary, not the digits.
-    candidates = [y for y in range(10, 45)
-                  if np.mean(np.all(frame[y] == frame[y, 0], axis=1)) > .95
-                  and float(frame[y, 0].mean()) > float(background.mean()) + 40]
-    if not candidates:
-        raise ValueError("Court border not detected; inspect the RGB frame before running evaluation.")
-    boundary = candidates[0]
     masked = frame.copy()
-    masked[:boundary] = background
+    pixels = frame[:22].reshape(-1, 3)
+    colors, counts = np.unique(
+        pixels, axis=0, return_counts=True
+    )
+    background = colors[np.argmax(counts)].copy()
+    masked[:22] = background
     return masked
 
 
