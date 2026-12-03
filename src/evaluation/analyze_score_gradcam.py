@@ -315,8 +315,8 @@ def analyze_score_gradcam(
 
     activation = checkpoint.get("activation")
 
-    if activation != "relu":
-        raise ValueError("This experiment requires the new all-ReLU baseline checkpoint.")
+    if activation not in ("relu", "leaky_relu"):
+       raise ValueError(f"Unsupported checkpoint activation: {activation}")
 
     agent = DQNAgent(
         num_actions=3,
