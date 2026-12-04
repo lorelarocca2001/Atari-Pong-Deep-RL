@@ -25,7 +25,7 @@ optimization:
 
 exploration:
   schedule: constant
-  epsilon: 0.1
+  epsilon: 0.05
 
 evaluation:
   frequency: 50000
