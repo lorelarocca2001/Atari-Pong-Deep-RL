@@ -584,62 +584,41 @@ def plot_interception_policy_heatmap(records: list[dict], figure_dir: Path) -> N
     cmap_support = plt.get_cmap("Blues").copy()
     cmap_support.set_bad("#dddddd")
 
-    extent = [x_edges[0], x_edges[-1], y_edges[0], y_edges[-1]]
-
-    fig, axes = plt.subplots(1, 3, figsize=(18, 5.5), constrained_layout=True)
-
-    im0 = axes[0].imshow(
-        dominant_action,
-        origin="lower",
-        aspect="auto",
-        interpolation="nearest",
-        extent=extent,
-        cmap=cmap_actions,
-        norm=norm_actions,
-    )
-    axes[0].set_title("Dominant action")
-    axes[0].legend(
-        handles=[
-            Patch(color="#1f77b4", label="NOOP"),
-            Patch(color="#ff7f0e", label="UP"),
-            Patch(color="#2ca02c", label="DOWN"),
-            Patch(color="#dddddd", label="Insufficient / tied"),
-        ],
-        loc="upper right",
-        fontsize=8,
-        frameon=True,
-    )
-
-    im1 = axes[1].imshow(
-        mean_gap,
-        origin="lower",
-        aspect="auto",
-        interpolation="nearest",
-        extent=extent,
-        cmap=cmap_gap,
-    )
-    axes[1].set_title("Mean action gap")
-    fig.colorbar(im1, ax=axes[1], label="Q(best) - Q(second best)")
-
-    im2 = axes[2].imshow(
-        support_map,
-        origin="lower",
-        aspect="auto",
-        interpolation="nearest",
-        extent=extent,
-        cmap=cmap_support,
-    )
-    axes[2].set_title("State coverage")
-    fig.colorbar(im2, ax=axes[2], label="Observations")
-
-    for ax in axes:
-        ax.axvline(0, color="black", linestyle="--", linewidth=0.8)
-        ax.set_xlabel("Predicted intercept height relative to paddle")
-        ax.set_ylabel("Estimated steps to interception")
-
+    # Non-uniform bin widths require their actual edges, not imshow.
+    fig, axes = plt.subplots(1, 3, figsize=(17, 6), constrained_layout=True)
+    panels = [
+        (dominant_action, cmap_actions, norm_actions, "Dominant action", None),
+        (mean_gap, cmap_gap, None, "Mean action gap", "Q(best) − Q(second best)"),
+        (support_map, cmap_support, None, "State coverage", "Observations"),
+    ]
+    for ax, (values, cmap, norm, title, label) in zip(axes, panels):
+        mesh = ax.pcolormesh(
+            x_edges, y_edges, np.ma.masked_invalid(values),
+            cmap=cmap, norm=norm, shading="flat",
+            edgecolors="white", linewidth=0.25,
+            **({"vmin": 0} if norm is None else {}),
+        )
+        ax.set_facecolor("#dddddd")
+        ax.set_xlim(x_edges[0], x_edges[-1])
+        ax.set_ylim(y_edges[0], y_edges[-1])
+        ax.set_xticks([-0.8, -0.5, -0.2, 0, 0.2, 0.5, 0.8])
+        ax.set_yticks(y_edges)
+        ax.axvline(0, color="#555555", linestyle="--", linewidth=1)
+        ax.set_title(title, fontsize=15, fontweight="bold")
+        ax.set_xlabel("Relative predicted interception height (Δy / H)", fontsize=11)
+        ax.set_ylabel("Estimated steps to interception", fontsize=11)
+        ax.tick_params(labelsize=11)
+        if label:
+            fig.colorbar(mesh, ax=ax, label=label, shrink=0.9)
+        else:
+            ax.legend(handles=[Patch(color=c, label=l) for c, l in zip(
+                ["#1f77b4", "#ff7f0e", "#2ca02c", "#dddddd"],
+                ["NOOP", "UP", "DOWN", "Insufficient / tied"]
+            )], loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2,
+                frameon=False, fontsize=10)
     fig.suptitle(
-        "Interception-conditioned policy heatmap | incoming ball only | supported cells: "
-        f"≥{min_samples} observations and ≥{min_episodes} episodes"
+        f"Incoming ball · predicted interception | ≥{min_samples} observations and ≥{min_episodes} episodes per supported cell",
+        fontsize=15, fontweight="bold",
     )
     fig.savefig(figure_dir / "policy_heatmap_interception_time.png", dpi=300)
     plt.close(fig)
@@ -769,4 +748,3 @@ if __name__ == "__main__":
         figures_root=args.figures_root,
         results_root=args.results_root,
     )
-
