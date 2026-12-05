@@ -1,4 +1,3 @@
-
 import argparse
 import csv
 import gc
@@ -18,7 +17,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
 def extract_game_positions(frame: np.ndarray) -> tuple | None:
-    """Detect the ball and the agent paddle in an RGB Pong frame."""
+    """Detect ball, paddle and visible horizontal playfield boundaries."""
     height, width = frame.shape[:2]
 
     rgb = frame.astype(np.int16)
@@ -52,6 +51,15 @@ def extract_game_positions(frame: np.ndarray) -> tuple | None:
     )
 
     paddle_y = float(centroids[paddle_index, 1])
+    paddle_left = float(stats[paddle_index, cv2.CC_STAT_LEFT])
+
+    # Detect the long, bright horizontal walls independently of the ball.
+    white = (rgb.min(axis=2) >= 190) & (rgb.max(axis=2) - rgb.min(axis=2) <= 15)
+    wall_rows = np.flatnonzero(white.mean(axis=1) >= 0.7)
+    upper_rows = wall_rows[wall_rows < height * 0.30]
+    lower_rows = wall_rows[wall_rows > height * 0.70]
+    top = float(upper_rows.max() + 1) if upper_rows.size else None
+    bottom = float(lower_rows.min() - 1) if lower_rows.size else None
 
     ball_mask = (
         (rgb.min(axis=2) >= 190)
@@ -60,8 +68,8 @@ def extract_game_positions(frame: np.ndarray) -> tuple | None:
 
     ball_mask[:, :int(width * 0.08)] = 0
     ball_mask[:, int(width * 0.92):] = 0
-    ball_mask[:int(height * 0.18), :] = 0
-    ball_mask[int(height * 0.92):, :] = 0
+    ball_mask[:int(top if top is not None else height * 0.18), :] = 0
+    ball_mask[int(bottom + 1 if bottom is not None else height * 0.92):, :] = 0
 
     count, _, stats, centroids = cv2.connectedComponentsWithStats(
         ball_mask, connectivity=8
@@ -87,7 +95,48 @@ def extract_game_positions(frame: np.ndarray) -> tuple | None:
     relative_y = (ball_y - paddle_y) / height
     normalized_x = ball_x / width
 
-    return float(relative_y), float(normalized_x)
+    half_ball_w = (stats[ball_index, cv2.CC_STAT_WIDTH] - 1) / 2
+    half_ball_h = (stats[ball_index, cv2.CC_STAT_HEIGHT] - 1) / 2
+    return {
+        "relative_ball_y": float(relative_y), "ball_x": float(normalized_x),
+        "ball_x_px": float(ball_x), "ball_y_px": float(ball_y),
+        "paddle_y_px": paddle_y, "screen_height": height,
+        "screen_width": width, "contact_x": paddle_left - half_ball_w - 1,
+        "wall_top": None if top is None else top + half_ball_h,
+        "wall_bottom": None if bottom is None else bottom - half_ball_h,
+    }
+
+
+def estimate_motion(current, previous):
+    """Use only consecutive observations within the same rally."""
+    result = {"vx": None, "vy": None, "direction": None,
+              "predicted_relative_y": None, "steps_to_contact": None}
+    if current is None or previous is None:
+        return result
+    vx = current["ball_x_px"] - previous["ball_x_px"]
+    vy = current["ball_y_px"] - previous["ball_y_px"]
+    # Conservative filters for stationary frames and implausible jumps.
+    if abs(vx) < 0.5 or abs(vx) > 0.12 * current["screen_width"] or abs(vy) > 0.12 * current["screen_height"]:
+        return result
+    result.update(vx=vx, vy=vy, direction="incoming" if vx > 0 else "outgoing")
+    if vx <= 0:
+        return result
+    lo, hi = current["wall_top"], current["wall_bottom"]
+    if lo is None or hi is None or hi <= lo:
+        return result
+    y, prev_y = current["ball_y_px"], previous["ball_y_px"]
+    # Near a wall, a displacement across a bounce may underestimate velocity.
+    margin = max(3.0, abs(vy))
+    if not (lo + margin < y < hi - margin and lo + margin < prev_y < hi - margin):
+        return result
+    t = (current["contact_x"] - current["ball_x_px"]) / vx
+    if t <= 0:
+        return result
+    span = hi - lo
+    phase = (y + vy * t - lo) % (2 * span)
+    intercept = lo + min(phase, 2 * span - phase)
+    result.update(predicted_relative_y=(intercept-current["paddle_y_px"])/current["screen_height"], steps_to_contact=t)
+    return result
 
 
 def collect_policy_data(
@@ -109,10 +158,12 @@ def collect_policy_data(
             done = False
             step = 0
             episode_reward = 0.0
+            previous_positions = None
 
             while not done:
                 frame = np.asarray(env.env.render())
                 positions = extract_game_positions(frame)
+                motion = estimate_motion(positions, previous_positions)
 
                 state_tensor = torch.as_tensor(
                     state,
@@ -158,14 +209,15 @@ def collect_policy_data(
                     "selected_q": selected_q,
                     "td_error": td_error,
                     "absolute_td_error": abs(td_error),
-                    "relative_ball_y": (
-                        positions[0] if positions is not None else None
-                    ),
-                    "ball_x": (
-                        positions[1] if positions is not None else None
-                    )
+                    **(positions if positions is not None else {
+                        key: None for key in ("relative_ball_y", "ball_x", "ball_x_px",
+                        "ball_y_px", "paddle_y_px", "screen_height", "screen_width",
+                        "contact_x", "wall_top", "wall_bottom")
+                    }),
+                    **motion,
                 })
 
+                previous_positions = positions if reward == 0 and not done else None
                 state = next_state
                 episode_reward += reward
                 step += 1
@@ -440,6 +492,68 @@ def plot_policy_heatmap(
     )
 
 
+def plot_conditioned_heatmaps(records, figure_dir):
+    """Report observed actions, their dominance and support without smoothing."""
+    from matplotlib.patches import Patch
+    from matplotlib.colors import LogNorm
+
+    specs = [
+        ("incoming", "relative_ball_y", "ball_x", "Incoming ball"),
+        ("outgoing", "relative_ball_y", "ball_x", "Outgoing ball"),
+        ("incoming", "predicted_relative_y", "ball_x", "Predicted interception (incoming)"),
+    ]
+    colors = ["#1f77b4", "#ff7f0e", "#2ca02c"]
+    labels = ["NOOP", "UP", "DOWN"]
+    cmap = ListedColormap(colors)
+    cmap.set_bad("#dddddd")
+    norm = BoundaryNorm([-0.5, 0.5, 1.5, 2.5], cmap.N)
+    xe, ye = np.linspace(-1, 1, 21), np.linspace(0, 1, 13)
+    min_samples = 30
+    rows = []
+    for direction, xkey, ykey, title in specs:
+        counts = np.zeros((12, 20, 3), dtype=int)
+        episode_sets = [[set() for _ in range(20)] for _ in range(12)]
+        for r in records:
+            if r["direction"] != direction or r[xkey] is None or r[ykey] is None:
+                continue
+            ix = np.searchsorted(xe, r[xkey], side="right") - 1
+            iy = np.searchsorted(ye, r[ykey], side="right") - 1
+            if 0 <= ix < 20 and 0 <= iy < 12:
+                counts[iy, ix, r["action"]] += 1
+                episode_sets[iy][ix].add(r["episode"])
+        totals = counts.sum(axis=2)
+        episode_counts = np.array([[len(e) for e in row] for row in episode_sets])
+        eligible = (totals >= min_samples) & (episode_counts >= 3)
+        maxima = counts.max(axis=2)
+        ties = (counts == maxima[..., None]).sum(axis=2) > 1
+        mode = np.where(eligible & ~ties, counts.argmax(axis=2), np.nan)
+        dominance = np.divide(maxima, totals, out=np.zeros_like(totals, dtype=float), where=totals>0)
+        dominance = np.where(eligible, dominance, np.nan)
+        fig, axes = plt.subplots(1, 3, figsize=(16, 5), constrained_layout=True)
+        extent = [-1, 1, 0, 1]
+        im = axes[0].imshow(mode, origin="lower", aspect="auto", extent=extent, cmap=cmap, norm=norm, interpolation="nearest")
+        axes[0].legend(handles=[Patch(color=c, label=l) for c,l in zip(colors,labels)] + [Patch(color="#dddddd", label="Insufficient / tied")], loc="upper left", fontsize=8)
+        dcmap = plt.get_cmap("viridis").copy(); dcmap.set_bad("#dddddd")
+        im = axes[1].imshow(dominance, origin="lower", aspect="auto", extent=extent, cmap=dcmap, vmin=1/3, vmax=1, interpolation="nearest")
+        fig.colorbar(im, ax=axes[1], label="Dominant action fraction")
+        im = axes[2].imshow(np.ma.masked_equal(totals, 0), origin="lower", aspect="auto", extent=extent, cmap="Blues", norm=LogNorm(vmin=1, vmax=max(2, int(totals.max()))), interpolation="nearest")
+        fig.colorbar(im, ax=axes[2], label="Observations (log scale)")
+        for ax, subtitle in zip(axes, ["Dominant action", "Action dominance", "State coverage"]):
+            ax.set_title(subtitle)
+            ax.axvline(0, color="black", linestyle="--", linewidth=0.8)
+            ax.set_xlabel("Relative height (target - paddle) / H" if xkey.startswith("predicted") else "Relative height (ball - paddle) / H")
+            ax.set_ylabel("Normalized ball X position")
+        fig.suptitle(f"{title} | action maps: ≥{min_samples} observations, ≥3 episodes")
+        slug = "interception" if xkey.startswith("predicted") else direction
+        fig.savefig(figure_dir / f"policy_heatmap_{slug}.png", dpi=250)
+        plt.close(fig)
+        print(f"{title}: {totals.sum()} observations; {eligible.sum()}/{totals.size} supported cells")
+        for iy in range(12):
+            for ix in range(20):
+                rows.append(dict(map=slug, x_low=xe[ix], x_high=xe[ix+1], y_low=ye[iy], y_high=ye[iy+1], n=int(totals[iy,ix]), episodes=int(episode_counts[iy,ix]), noop=int(counts[iy,ix,0]), up=int(counts[iy,ix,1]), down=int(counts[iy,ix,2]), eligible=bool(eligible[iy,ix]), dominance=float(dominance[iy,ix]), dominant_action=labels[int(mode[iy,ix])] if np.isfinite(mode[iy,ix]) else ""))
+    save_records(rows, figure_dir / "policy_heatmap_cells.csv")
+
+
 def visualize_policy(
     checkpoint_path: str,
     num_episodes: int = 10,
@@ -525,6 +639,7 @@ def visualize_policy(
     plot_q_values(records, figures_dir)
     plot_q_advantages(records, figures_dir)
     plot_policy_heatmap(records, figures_dir)
+    plot_conditioned_heatmaps(records, figures_dir)
 
     errors = np.array([
         row["td_error"] for row in records
