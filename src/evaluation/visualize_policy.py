@@ -524,8 +524,8 @@ def plot_interception_policy_heatmap(records: list[dict], figure_dir: Path) -> N
         and row["predicted_relative_y"] is not None
         and row["steps_to_contact"] is not None
         and row["action_gap"] is not None
-        and 0 < row["steps_to_contact"] <= 40
-        and -0.8 <= row["predicted_relative_y"] <= 0.8
+        and 0 < row["steps_to_contact"] < 30
+        and -0.8 <= row["predicted_relative_y"] < 0.8
     ]
 
     if not filtered:
@@ -537,8 +537,10 @@ def plot_interception_policy_heatmap(records: list[dict], figure_dir: Path) -> N
     action_gap = np.array([row["action_gap"] for row in filtered], dtype=np.float64)
     episodes = np.array([row["episode"] for row in filtered], dtype=np.int64)
 
-    x_edges = np.array([-0.8, -0.5, -0.35, -0.2, -0.1, 0.1, 0.2, 0.35, 0.5, 0.8], dtype=np.float64)
-    y_edges = np.array([0, 2, 4, 6, 8, 10, 12, 15, 20, 30, 40], dtype=np.float64)
+    # Finer central bins reveal action preferences near alignment.
+    # The central interval is [-0.025, 0.025); time horizon is [0, 30).
+    x_edges = np.array([-0.8, -0.5, -0.3, -0.2, -0.1, -0.05, -0.025, 0.025, 0.05, 0.1, 0.2, 0.3, 0.5, 0.8], dtype=np.float64)
+    y_edges = np.array([0, 2, 4, 6, 8, 10, 12, 15, 20, 30], dtype=np.float64)
 
     nx = len(x_edges) - 1
     ny = len(y_edges) - 1
@@ -600,7 +602,7 @@ def plot_interception_policy_heatmap(records: list[dict], figure_dir: Path) -> N
         )
         ax.set_facecolor("#dddddd")
         ax.set_xlim(x_edges[0], x_edges[-1])
-        ax.set_ylim(y_edges[0], y_edges[-1])
+        ax.set_ylim(y_edges[-1], y_edges[0])
         ax.set_xticks([-0.8, -0.5, -0.2, 0, 0.2, 0.5, 0.8])
         ax.set_yticks(y_edges)
         ax.axvline(0, color="#555555", linestyle="--", linewidth=1)
@@ -617,7 +619,7 @@ def plot_interception_policy_heatmap(records: list[dict], figure_dir: Path) -> N
             )], loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2,
                 frameon=False, fontsize=10)
     fig.suptitle(
-        f"Incoming ball · predicted interception | ≥{min_samples} observations and ≥{min_episodes} episodes per supported cell",
+        f"Incoming ball · predicted interception · refined central bins | ≥{min_samples} observations and ≥{min_episodes} episodes per supported cell",
         fontsize=15, fontweight="bold",
     )
     fig.savefig(figure_dir / "policy_heatmap_interception_time.png", dpi=300)
@@ -645,7 +647,7 @@ def plot_interception_policy_heatmap(records: list[dict], figure_dir: Path) -> N
     save_records(summary_rows, figure_dir / "policy_heatmap_interception_time_cells.csv")
 
     print(
-        f"Interception-time heatmap: {len(filtered)} incoming states | "
+        f"Interception-time heatmap: {totals.sum()} incoming states | "
         f"{supported.sum()}/{supported.size} supported cells"
     )
 
