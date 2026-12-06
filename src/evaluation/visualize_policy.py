@@ -357,165 +357,11 @@ def plot_q_advantages(records: list[dict], figure_dir: Path) -> None:
     plt.close()
 
 
-def plot_policy_heatmap(records: list[dict], figure_dir: Path) -> None:
-    """Original state-based heatmap retained for reference."""
-    valid_records = [
-        row
-        for row in records
-        if row["relative_ball_y"] is not None and row["ball_x"] is not None
-    ]
-
-    if not valid_records:
-        raise ValueError("No valid ball and paddle positions detected.")
-
-    relative_y = np.array([row["relative_ball_y"] for row in valid_records])
-    ball_x = np.array([row["ball_x"] for row in valid_records])
-    actions = np.array([row["action"] for row in valid_records])
-
-    x_edges = np.linspace(-1.0, 1.0, 21)
-    y_edges = np.linspace(0.0, 1.0, 13)
-
-    counts = np.zeros((len(y_edges) - 1, len(x_edges) - 1, 3), dtype=np.int64)
-
-    x_bins = np.searchsorted(x_edges, relative_y, side="right") - 1
-    y_bins = np.searchsorted(y_edges, ball_x, side="right") - 1
-
-    for x_bin, y_bin, action in zip(x_bins, y_bins, actions):
-        if 0 <= x_bin < counts.shape[1] and 0 <= y_bin < counts.shape[0]:
-            counts[y_bin, x_bin, action] += 1
-
-    totals = counts.sum(axis=2)
-    dominant_actions = counts.argmax(axis=2).astype(float)
-    dominant_actions[totals < 10] = np.nan
-
-    cmap = ListedColormap(["#1f77b4", "#ff7f0e", "#2ca02c"])
-    cmap.set_bad("#dddddd")
-    norm = BoundaryNorm([-0.5, 0.5, 1.5, 2.5], cmap.N)
-
-    fig, ax = plt.subplots(figsize=(11, 6))
-    image = ax.imshow(
-        dominant_actions,
-        origin="lower",
-        aspect="auto",
-        interpolation="nearest",
-        extent=[x_edges[0], x_edges[-1], y_edges[0], y_edges[-1]],
-        cmap=cmap,
-        norm=norm,
-    )
-    colorbar = fig.colorbar(image, ax=ax, ticks=[0, 1, 2])
-    colorbar.ax.set_yticklabels(["NOOP", "UP", "DOWN"])
-
-    ax.axvline(0, color="black", linestyle="--", linewidth=1)
-    ax.set_xlabel("Relative ball height (ball_y - paddle_y) / screen_height")
-    ax.set_ylabel("Normalized ball X position")
-    ax.set_title("DQN Policy Heatmap")
-
-    fig.tight_layout()
-    fig.savefig(figure_dir / "policy_heatmap.png", dpi=300)
-    plt.close(fig)
-
-
-def plot_conditioned_heatmaps(records: list[dict], figure_dir: Path) -> None:
-    """Direction-conditioned heatmaps retained for reference."""
-    from matplotlib.colors import LogNorm
-
-    specs = [
-        ("incoming", "relative_ball_y", "ball_x", "Incoming ball"),
-        ("outgoing", "relative_ball_y", "ball_x", "Outgoing ball"),
-        (
-            "incoming",
-            "predicted_relative_y",
-            "ball_x",
-            "Predicted interception (incoming)",
-        ),
-    ]
-    colors = ["#1f77b4", "#ff7f0e", "#2ca02c"]
-    labels = ["NOOP", "UP", "DOWN"]
-    cmap = ListedColormap(colors)
-    cmap.set_bad("#dddddd")
-    norm = BoundaryNorm([-0.5, 0.5, 1.5, 2.5], cmap.N)
-    xe, ye = np.linspace(-1, 1, 21), np.linspace(0, 1, 13)
-    min_samples = 30
-    rows = []
-
-    for direction, xkey, ykey, title in specs:
-        counts = np.zeros((12, 20, 3), dtype=int)
-        episode_sets = [[set() for _ in range(20)] for _ in range(12)]
-
-        for record in records:
-            if record["direction"] != direction or record[xkey] is None or record[ykey] is None:
-                continue
-            ix = np.searchsorted(xe, record[xkey], side="right") - 1
-            iy = np.searchsorted(ye, record[ykey], side="right") - 1
-            if 0 <= ix < 20 and 0 <= iy < 12:
-                counts[iy, ix, record["action"]] += 1
-                episode_sets[iy][ix].add(record["episode"])
-
-        totals = counts.sum(axis=2)
-        episode_counts = np.array([[len(e) for e in row] for row in episode_sets])
-        eligible = (totals >= min_samples) & (episode_counts >= 3)
-        maxima = counts.max(axis=2)
-        ties = (counts == maxima[..., None]).sum(axis=2) > 1
-        mode = np.where(eligible & ~ties, counts.argmax(axis=2), np.nan)
-        dominance = np.divide(maxima, totals, out=np.zeros_like(totals, dtype=float), where=totals > 0)
-        dominance = np.where(eligible, dominance, np.nan)
-
-        fig, axes = plt.subplots(1, 3, figsize=(16, 5), constrained_layout=True)
-        extent = [-1, 1, 0, 1]
-
-        im = axes[0].imshow(mode, origin="lower", aspect="auto", extent=extent, cmap=cmap, norm=norm, interpolation="nearest")
-        axes[0].legend(
-            handles=[Patch(color=c, label=l) for c, l in zip(colors, labels)] + [Patch(color="#dddddd", label="Insufficient / tied")],
-            loc="upper left",
-            fontsize=8,
-        )
-
-        dcmap = plt.get_cmap("viridis").copy()
-        dcmap.set_bad("#dddddd")
-        im = axes[1].imshow(dominance, origin="lower", aspect="auto", extent=extent, cmap=dcmap, vmin=1 / 3, vmax=1, interpolation="nearest")
-        fig.colorbar(im, ax=axes[1], label="Dominant action fraction")
-
-        im = axes[2].imshow(np.ma.masked_equal(totals, 0), origin="lower", aspect="auto", extent=extent, cmap="Blues", norm=LogNorm(vmin=1, vmax=max(2, int(totals.max()))), interpolation="nearest")
-        fig.colorbar(im, ax=axes[2], label="Observations (log scale)")
-
-        for ax, _ in zip(axes, ["Dominant action", "Action dominance", "State coverage"]):
-            ax.axvline(0, color="black", linestyle="--", linewidth=0.8)
-            if xkey.startswith("predicted"):
-                ax.set_xlabel("Relative height (predicted intercept - paddle) / H")
-            else:
-                ax.set_xlabel("Relative height (ball - paddle) / H")
-            ax.set_ylabel("Normalized ball X position")
-        axes[0].set_title("Dominant action")
-        axes[1].set_title("Action dominance")
-        axes[2].set_title("State coverage")
-
-        fig.suptitle(f"{title} | action maps: ≥{min_samples} observations, ≥3 episodes")
-        slug = "interception" if xkey.startswith("predicted") else direction
-        fig.savefig(figure_dir / f"policy_heatmap_{slug}.png", dpi=250)
-        plt.close(fig)
-
-        for iy in range(12):
-            for ix in range(20):
-                rows.append({
-                    "map": slug,
-                    "x_low": xe[ix],
-                    "x_high": xe[ix + 1],
-                    "y_low": ye[iy],
-                    "y_high": ye[iy + 1],
-                    "n": int(totals[iy, ix]),
-                    "episodes": int(episode_counts[iy, ix]),
-                    "noop": int(counts[iy, ix, 0]),
-                    "up": int(counts[iy, ix, 1]),
-                    "down": int(counts[iy, ix, 2]),
-                    "eligible": bool(eligible[iy, ix]),
-                    "dominance": float(dominance[iy, ix]) if np.isfinite(dominance[iy, ix]) else np.nan,
-                    "dominant_action": labels[int(mode[iy, ix])] if np.isfinite(mode[iy, ix]) else "",
-                })
-
-    save_records(rows, figure_dir / "policy_heatmap_cells.csv")
-
-
-def plot_interception_policy_heatmap(records: list[dict], figure_dir: Path) -> None:
+def plot_interception_policy_heatmap(
+    records: list[dict],
+    figure_dir: Path,
+    results_dir: Path,
+) -> None:
     """Plot the new policy heatmap based on predicted interception and time-to-contact."""
     filtered = [
         row
@@ -644,7 +490,7 @@ def plot_interception_policy_heatmap(records: list[dict], figure_dir: Path) -> N
                 "mean_action_gap": float(mean_gap[iy, ix]) if np.isfinite(mean_gap[iy, ix]) else np.nan,
                 "dominant_action": labels[int(dominant_action[iy, ix])] if np.isfinite(dominant_action[iy, ix]) else "",
             })
-    save_records(summary_rows, figure_dir / "policy_heatmap_interception_time_cells.csv")
+    save_records(summary_rows, results_dir / "policy_heatmap_interception_time_cells.csv")
 
     print(
         f"Interception-time heatmap: {totals.sum()} incoming states | "
@@ -717,9 +563,7 @@ def visualize_policy(
     plot_td_errors(records, figures_dir)
     plot_q_values(records, figures_dir)
     plot_q_advantages(records, figures_dir)
-    plot_policy_heatmap(records, figures_dir)
-    plot_conditioned_heatmaps(records, figures_dir)
-    plot_interception_policy_heatmap(records, figures_dir)
+    plot_interception_policy_heatmap(records, figures_dir, results_dir)
 
     errors = np.array([row["td_error"] for row in records], dtype=np.float64)
 
@@ -750,3 +594,4 @@ if __name__ == "__main__":
         figures_root=args.figures_root,
         results_root=args.results_root,
     )
+
