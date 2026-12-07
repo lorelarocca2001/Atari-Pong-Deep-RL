@@ -1,0 +1,3 @@
+condition,checkpoint_step,epsilon,episodes,mean_reward,std_reward,median_reward,min_reward,max_reward,win_rate,mean_points_lost,truncated_episodes
+original,6000000,0.01,100,17.75,1.835074930350257,18.0,11.0,21.0,100.0,3.25,0
+score_occlusion,6000000,0.01,100,18.84,1.7012936254509388,19.0,14.0,21.0,100.0,2.16,0

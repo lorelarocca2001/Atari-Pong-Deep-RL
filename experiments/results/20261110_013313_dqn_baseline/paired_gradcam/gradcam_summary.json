@@ -1,0 +1,17 @@
+{
+  "checkpoint_step": 6000000,
+  "layer": "features.0",
+  "epsilon": 0.01,
+  "seeds": [
+    1000
+  ],
+  "sampled_states": 300,
+  "action_change_rate_percent": 16.0,
+  "mean_abs_q_difference": 0.024153790951240806,
+  "original_mean_score_cam_fraction": 0.2738903603897818,
+  "masked_mean_score_cam_fraction": 0.14171820868723548,
+  "original_valid_cam_count": 296,
+  "masked_valid_cam_count": 284,
+  "paired_valid_cam_count": 281,
+  "paired_mean_score_cam_fraction_difference": -0.11711338646014502
+}
