@@ -135,7 +135,7 @@ dove $`I_t`$ indica un possibile colpo della racchetta rilevato dall'euristica. 
 **Funzionamento del RallyDetector euristico.** Il rilevatore mantiene due variabili interne: `previous_x`, relativa all'ultima coordinata orizzontale osservata, e `previous_direction`, relativa all'ultima direzione non nulla. Alla prima rilevazione inizializza la posizione senza segnalare un colpo. A ogni osservazione successiva calcola lo spostamento orizzontale e ne determina il segno:
 
 ```math
-\Delta x_t=x_t-x_{t-1},\qquad d_t^{x}=\operatorname{sign}(\Delta x_t).
+\Delta x_t=x_t-x_{t-1},\qquad d_t^{x}=\mathrm{sign}(\Delta x_t).
 ```
 
 Un possibile colpo viene segnalato soltanto quando sono soddisfatte contemporaneamente tre condizioni:
