@@ -267,7 +267,7 @@ Double DQN riduce l'errore medio con segno di circa il 54% e la percentuale di e
 
 ### 5.4 Ablation delle strategie di esplorazione
 
-![Confronto delle curve di apprendimento delle strategie epsilon-greedy](../figures/20261110_013313_dqn_baseline/learning_curves/epsilon_greedy_comparison)
+![Confronto delle curve di apprendimento delle strategie epsilon-greedy](../figures/20261110_013313_dqn_baseline/learning_curves/epsilon_greedy_comparison.png)
 
 *Figura 3. Confronto tra Linear Decay, Normalized Exponential Decay e Constant Epsilon: media mobile del reward originale degli ultimi 100 episodi di training.*
 
