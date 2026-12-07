@@ -246,7 +246,7 @@ La sample efficiency viene misurata descrittivamente mediante il primo attravers
 | Exponential Decay | 2.209.347 | 27,3% |
 | Constant Epsilon | 1.717.075 | 43,5% |
 
-![Curve di apprendimento del Reward Shaping](../figures/20261110_013313_dqn_baseline/learning curves/comparison_reward_shaping_baseline.png)
+![Curve di apprendimento del Reward Shaping](../figures/20261110_013313_dqn_baseline/learning_curves/comparison_reward_shaping_baseline.png)
 
 *Figura 2. Curve di apprendimento che confrontano le ricompense originali della baseline e della configurazione Reward Shaping.*
 
@@ -267,7 +267,7 @@ Double DQN riduce l'errore medio con segno di circa il 54% e la percentuale di e
 
 ### 5.4 Ablation delle strategie di esplorazione
 
-![Confronto delle curve di apprendimento delle strategie epsilon-greedy](../figures/20261110_013313_dqn_baseline/learning curves/epsilon_greedy_comparison)
+![Confronto delle curve di apprendimento delle strategie epsilon-greedy](../figures/20261110_013313_dqn_baseline/learning_curves/epsilon_greedy_comparison)
 
 *Figura 3. Confronto tra Linear Decay, Normalized Exponential Decay e Constant Epsilon: media mobile del reward originale degli ultimi 100 episodi di training.*
 
