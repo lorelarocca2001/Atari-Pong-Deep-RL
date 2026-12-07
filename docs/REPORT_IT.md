@@ -65,11 +65,11 @@ La baseline è una DQN convoluzionale con tre layer convoluzionali e una testa f
 | Fully connected + ReLU | 512 unità | 512 |
 | Output lineare | 3 valori delle azioni | 3 |
 
-<p align="center">
+<p align="left">
   <img src="../figures/dqn_architecture.svg" alt="Architettura della DQN implementata" width="100%">
 </p>
 
-<p align="center">
+<p align="left">
   <em>Figura 1. Architettura della DQN: stack di quattro frame, tre layer convoluzionali con ReLU e testa fully connected con tre Q-values in uscita.</em>
 </p>
 
@@ -250,11 +250,11 @@ La sample efficiency viene misurata descrittivamente mediante il primo attravers
 | Exponential Decay | 2.209.347 | 27,3% |
 | Constant Epsilon | 1.717.075 | 43,5% |
 
-<p align="center">
+<p align="left">
   <img src="../figures/20261110_013313_dqn_baseline/learning_curves/comparison_reward_shaping_baseline.png" alt="Curve di apprendimento del Reward Shaping" width="80%">
 </p>
 
-<p align="center">
+<p align="left">
   <em>Figura 2. Curve di apprendimento che confrontano le ricompense originali della baseline e della configurazione Reward Shaping.</em>
 </p>
 
@@ -275,11 +275,11 @@ Double DQN riduce l'errore medio con segno di circa il 54% e la percentuale di e
 
 ### 5.4 Ablation delle strategie di esplorazione
 
-<p align="center">
+<p align="left">
   <img src="../figures/20261110_013313_dqn_baseline/learning_curves/epsilon_greedy_comparison.png" alt="Confronto delle curve di apprendimento delle strategie epsilon-greedy" width="80%">
 </p>
 
-<p align="center">
+<p align="left">
   <em>Figura 3. Confronto tra Linear Decay, Normalized Exponential Decay e Constant Epsilon: media mobile del reward originale degli ultimi 100 episodi di training.</em>
 </p>
 
@@ -295,11 +295,11 @@ L'errore TD medio con segno è −0,00267, la deviazione standard è 0,06334 e l
 
 Per l'analisi geometrica, 268.442 osservazioni presentano rilevazioni valide degli oggetti e 88.199 rientrano nel dominio definitivo delle heatmap di intercettazione. Delle 117 celle, 107 soddisfano i criteri di supporto.
 
-<p align="center">
+<p align="left">
   <img src="../figures/20261110_013313_dqn_baseline/policy_analysis/policy_heatmap_interception_time.png" alt="Policy Heatmaps" width="100%">
 </p>
 
-<p align="center">
+<p align="left">
   <em>Figura 4. Azione dominante, Action Gap medio e copertura degli stati in funzione del tempo stimato all&#x27;intercettazione e dell&#x27;altezza relativa prevista.</em>
 </p>
 
