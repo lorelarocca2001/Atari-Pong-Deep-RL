@@ -246,7 +246,7 @@ La sample efficiency viene misurata descrittivamente mediante il primo attravers
 | Exponential Decay | 2.209.347 | 27,3% |
 | Constant Epsilon | 1.717.075 | 43,5% |
 
-![Curve di apprendimento del Reward Shaping](../figures/20261203_173016_dqn_reward_shaping/learning curves/comparison_reward_shaping_baseline.png)
+![Curve di apprendimento del Reward Shaping](../figures/20261110_013313_dqn_baseline/learning curves/comparison_reward_shaping_baseline.png)
 
 *Figura 2. Curve di apprendimento che confrontano le ricompense originali della baseline e della configurazione Reward Shaping.*
 
@@ -267,9 +267,9 @@ Double DQN riduce l'errore medio con segno di circa il 54% e la percentuale di e
 
 ### 5.4 Ablation delle strategie di esplorazione
 
-![Confronto delle curve di apprendimento delle strategie epsilon-greedy](../figures/20261204_031518_dqn_constant/learning curves/epsilon_greedy_comparison)
+![Confronto delle curve di apprendimento delle strategie epsilon-greedy](../figures/20261110_013313_dqn_baseline/learning curves/epsilon_greedy_comparison)
 
-*Figura 3. Confronto tra Linear Decay, Normalized Exponential Decay e Constant Epsilon: media mobile del reward originale degli ultimi 100 episodi di training, ricostruita dagli export di Weights & Biases senza smoothing aggiuntivo.*
+*Figura 3. Confronto tra Linear Decay, Normalized Exponential Decay e Constant Epsilon: media mobile del reward originale degli ultimi 100 episodi di training.*
 
 Constant Epsilon raggiunge la soglia +10 con il 43,5% di step in meno rispetto al decadimento lineare e ottiene il reward medio finale più elevato tra le varianti di esplorazione. Il decadimento esponenziale normalizzato raggiunge +10 con il 27,3% di step in meno rispetto al decadimento lineare, ma il suo reward finale è inferiore di 0,44 punti. Raggiunge inoltre la soglia +15 prima delle altre due strategie. Questi risultati mostrano che un apprendimento iniziale più rapido non implica necessariamente prestazioni finali migliori.
 
