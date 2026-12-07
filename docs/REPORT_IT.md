@@ -65,9 +65,13 @@ La baseline è una DQN convoluzionale con tre layer convoluzionali e una testa f
 | Fully connected + ReLU | 512 unità | 512 |
 | Output lineare | 3 valori delle azioni | 3 |
 
-![Architettura della DQN implementata](../figures/dqn_architecture.svg)
+<p align="center">
+  <img src="../figures/dqn_architecture.svg" alt="Architettura della DQN implementata" width="100%">
+</p>
 
-*Figura 1. Architettura della DQN: stack di quattro frame, tre layer convoluzionali con ReLU e testa fully connected con tre Q-values in uscita.*
+<p align="center">
+  <em>Figura 1. Architettura della DQN: stack di quattro frame, tre layer convoluzionali con ReLU e testa fully connected con tre Q-values in uscita.</em>
+</p>
 
 L'Online Network, parametrizzata da $`\theta`$, viene ottimizzata mediante backpropagation. Una Target Network con la stessa architettura e parametri $`\theta^-`$ fornisce target di bootstrap più stabili. Viene inizializzata a partire dalla rete online e sincronizzata periodicamente mediante copia integrale dei parametri.
 
@@ -246,9 +250,13 @@ La sample efficiency viene misurata descrittivamente mediante il primo attravers
 | Exponential Decay | 2.209.347 | 27,3% |
 | Constant Epsilon | 1.717.075 | 43,5% |
 
-![Curve di apprendimento del Reward Shaping](../figures/20261110_013313_dqn_baseline/learning_curves/comparison_reward_shaping_baseline.png)
+<p align="center">
+  <img src="../figures/20261110_013313_dqn_baseline/learning_curves/comparison_reward_shaping_baseline.png" alt="Curve di apprendimento del Reward Shaping" width="80%">
+</p>
 
-*Figura 2. Curve di apprendimento che confrontano le ricompense originali della baseline e della configurazione Reward Shaping.*
+<p align="center">
+  <em>Figura 2. Curve di apprendimento che confrontano le ricompense originali della baseline e della configurazione Reward Shaping.</em>
+</p>
 
 Reward Shaping raggiunge la soglia +10 molto prima e migliora il reward medio finale di 1,06 punti. Un segnale positivo intermedio per possibili intercettazioni costituisce una spiegazione plausibile: fornisce feedback prima che termini uno scambio. La valutazione senza bonus artificiale mostra che il miglioramento si riflette nelle effettive prestazioni di gioco, anziché nel semplice accumulo di ricompense aggiuntive. L'esperimento non isola tuttavia il meccanismo causale né determina l'entità ottimale del bonus.
 
@@ -267,9 +275,13 @@ Double DQN riduce l'errore medio con segno di circa il 54% e la percentuale di e
 
 ### 5.4 Ablation delle strategie di esplorazione
 
-![Confronto delle curve di apprendimento delle strategie epsilon-greedy](../figures/20261110_013313_dqn_baseline/learning_curves/epsilon_greedy_comparison.png)
+<p align="center">
+  <img src="../figures/20261110_013313_dqn_baseline/learning_curves/epsilon_greedy_comparison.png" alt="Confronto delle curve di apprendimento delle strategie epsilon-greedy" width="80%">
+</p>
 
-*Figura 3. Confronto tra Linear Decay, Normalized Exponential Decay e Constant Epsilon: media mobile del reward originale degli ultimi 100 episodi di training.*
+<p align="center">
+  <em>Figura 3. Confronto tra Linear Decay, Normalized Exponential Decay e Constant Epsilon: media mobile del reward originale degli ultimi 100 episodi di training.</em>
+</p>
 
 Constant Epsilon raggiunge la soglia +10 con il 43,5% di step in meno rispetto al decadimento lineare e ottiene il reward medio finale più elevato tra le varianti di esplorazione. Il decadimento esponenziale normalizzato raggiunge +10 con il 27,3% di step in meno rispetto al decadimento lineare, ma il suo reward finale è inferiore di 0,44 punti. Raggiunge inoltre la soglia +15 prima delle altre due strategie. Questi risultati mostrano che un apprendimento iniziale più rapido non implica necessariamente prestazioni finali migliori.
 
@@ -283,9 +295,13 @@ L'errore TD medio con segno è −0,00267, la deviazione standard è 0,06334 e l
 
 Per l'analisi geometrica, 268.442 osservazioni presentano rilevazioni valide degli oggetti e 88.199 rientrano nel dominio definitivo delle heatmap di intercettazione. Delle 117 celle, 107 soddisfano i criteri di supporto.
 
-![Policy Heatmaps](../figures/20261110_013313_dqn_baseline/policy_analysis/policy_heatmap_interception_time.png)
+<p align="center">
+  <img src="../figures/20261110_013313_dqn_baseline/policy_analysis/policy_heatmap_interception_time.png" alt="Policy Heatmaps" width="100%">
+</p>
 
-*Figura 4. Azione dominante, Action Gap medio e copertura degli stati in funzione del tempo stimato all'intercettazione e dell'altezza relativa prevista.*
+<p align="center">
+  <em>Figura 4. Azione dominante, Action Gap medio e copertura degli stati in funzione del tempo stimato all&#x27;intercettazione e dell&#x27;altezza relativa prevista.</em>
+</p>
 
 Negli stati a meno di due environment step stimati dal contatto, l'azione predominante è UP quando il target è sopra la racchetta (66,90%), NOOP quando è approssimativamente centrato (63,60%) e DOWN quando è sotto (78,90%). La regione centrale utilizza una tolleranza normalizzata di circa ±0,025, corrispondente a ±5,25 pixel dell'immagine originale. Queste frequenze descrivono la coerenza geometrica, non l'ottimalità verificata delle azioni.
 
