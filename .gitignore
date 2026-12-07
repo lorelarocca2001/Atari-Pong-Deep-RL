@@ -1,18 +1,47 @@
+# External resources
 resources/
 
+# Python virtual environments
 .venv/
 env/
+venv/
+
+# Python cache
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
 
+# Datasets
 data/
+
+# Experiment logs and checkpoints
 experiments/logs/
 experiments/checkpoints/
 
+# Large experimental outputs
+**/policy_analysis.csv
+**/overestimation_transitions.csv
+
+# Jupyter Notebook
 .ipynb_checkpoints/
 
-*.log
-*.mp4
-*.pth
+# Weights & Biases
+wandb/
 
+# Log files
+*.log
+
+# Gameplay videos
+*.mp4
+
+# Model weights
+*.pth
+*.pt
+
+# Environment variables
+.env
+
+# Operating system files
 .DS_Store
+Thumbs.db
