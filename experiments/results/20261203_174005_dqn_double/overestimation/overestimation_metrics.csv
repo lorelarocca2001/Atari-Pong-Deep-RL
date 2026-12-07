@@ -1,0 +1,2 @@
+experiment,algorithm,step,episodes,epsilon,gamma,transitions,mean_error,mae,rmse,overestimation_rate
+20261203_174005_dqn_double,Double DQN,6000000,100,0.01,0.99,319303,0.13417335853860834,0.2649136291668907,0.3664141521677387,56.49837301873143
