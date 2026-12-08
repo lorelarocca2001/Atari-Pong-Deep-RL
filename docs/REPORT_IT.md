@@ -205,7 +205,7 @@ A partire da 500.000 environment step, tutte e tre le configurazioni condividono
 L'architettura della rete, il budget di training e gli altri iperparametri vengono mantenuti invariati, al fine di isolare sperimentalmente l'impatto delle differenti strategie di esplorazione.
 
 <p align="left">
-  <img src="../figures/exploration_strategies/epsilon_decay_strategies.png" alt="Confronto delle strategie di gestione del parametro epsilon" width="75%">
+  <img src="../figures/epsilon_decay_strategies.png" alt="Confronto delle strategie di gestione del parametro epsilon" width="75%">
 </p>
 
 <p align="left">
