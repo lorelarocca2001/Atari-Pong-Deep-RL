@@ -266,18 +266,27 @@ dove $`H=210`$ rappresenta l'altezza del frame RGB originale e $`y_p`$ la coordi
 
 Valori negativi indicano un'intercettazione prevista sopra la racchetta, valori positivi un'intercettazione prevista sotto di essa e valori prossimi allo zero un sostanziale allineamento.
 
+<p align="center">
+  <img src="../figures/geometric_interception.png" alt="Schema della modellazione geometrica dell’intercettazione" width="100%">
+</p>
+
+<p align="center">
+  <em>Figura 3. Schema illustrativo della stima del tempo di contatto, della proiezione della traiettoria con riflessioni e dello spostamento verticale normalizzato. Si adotta la convenzione delle coordinate immagine, con y crescente verso il basso (i limiti verticali nello schema sono invertiti).</em>
+</p>
+
 **Costruzione delle Policy Heatmaps.** Le osservazioni valide con tempo stimato all'intercettazione compreso tra 0 e 30 environment step, estremi esclusi, vengono raggruppate in una griglia non uniforme di 13 × 9 celle, con maggiore risoluzione in prossimità dell'allineamento verticale. A partire da tale rappresentazione vengono costruite tre heatmap:
 
 - **Dominant Action:** rappresenta l'azione greedy selezionata più frequentemente in ciascuna cella, consentendo di analizzare la coerenza delle decisioni rispetto alla geometria dell'intercettazione.
-- **Mean Action Gap:** rappresenta il valore medio, per ciascuna cella, della differenza tra il maggiore e il secondo maggiore Q-value. L'Action Gap viene definito come:
-
-  ```math
-  G(s)=Q_{(1)}(s)-Q_{(2)}(s),
-  ```
-
-  dove $`Q_{(1)}(s)`$ e $`Q_{(2)}(s)`$ rappresentano rispettivamente il maggiore e il secondo maggiore Q-value nello stato considerato. Un gap elevato indica una preferenza più marcata per l'azione greedy rispetto alla migliore alternativa, ma non costituisce una misura calibrata della confidenza della rete. Questa heatmap permette di individuare le regioni in cui la rete discrimina maggiormente le azioni.
-
+- **Mean Action Gap:** rappresenta il valore medio, per ciascuna cella, della differenza tra il maggiore e il secondo maggiore Q-value, permettendo di individuare le regioni in cui la rete discrimina maggiormente le azioni.
 - **State Coverage:** rappresenta il numero di osservazioni appartenenti a ciascuna cella, fornendo informazioni sul supporto empirico delle altre due visualizzazioni.
+
+Per la costruzione della Mean Action Gap Heatmap, l'Action Gap viene definito come:
+
+```math
+G(s)=Q_{(1)}(s)-Q_{(2)}(s),
+```
+
+dove $`Q_{(1)}(s)`$ e $`Q_{(2)}(s)`$ rappresentano rispettivamente il maggiore e il secondo maggiore Q-value nello stato considerato. Un gap elevato indica una preferenza più marcata per l'azione greedy rispetto alla migliore alternativa, ma non costituisce una misura calibrata della confidenza della rete.
 
 Le prime due heatmap richiedono almeno 20 osservazioni provenienti da almeno due episodi distinti per cella. In caso di parità tra le frequenze delle azioni più frequenti, non viene identificata un'unica azione dominante.
 
@@ -348,6 +357,14 @@ D_Q=\frac{1}{N|\mathcal A|}\sum_{i=1}^{N}\sum_{a\in\mathcal A}\left|Q_\theta(s_i
 
 Le tre metriche consentono di distinguere gli effetti dell'occlusione sulla rilevanza visiva, sulla selezione delle azioni e sulle stime dei valori delle azioni. Il loro confronto con le prestazioni aggregate dell'agente permette di investigare una possibile dipendenza subottimale dalle informazioni presenti nella regione del punteggio.
 
+<p align="center">
+  <img src="../figures/score_occlusion_analysis_diagram.png" alt="Schema illustrativo del protocollo Score Occlusion" width="100%">
+</p>
+
+<p align="center">
+  <em>Figura 4. Schema concettuale dell’occlusione del punteggio e delle analisi associate. La valutazione prestazionale usa epsilon pari a 0,01; le mappe Grad-CAM e le azioni greedy sono confrontate sugli stessi stati appaiati, non su episodi distinti. Le mappe raffigurate sono illustrative e non costituiscono risultati sperimentali.</em>
+</p>
+
 ## 5. Risultati e discussione
 
 ### 5.1 Prestazioni finali
@@ -383,7 +400,7 @@ La sample efficiency viene misurata descrittivamente mediante il primo attravers
 </p>
 
 <p align="center">
-  <em>Figura 3. Curve di apprendimento che confrontano le ricompense originali della baseline e della configurazione Reward Shaping.</em>
+  <em>Figura 5. Curve di apprendimento che confrontano le ricompense originali della baseline e della configurazione Reward Shaping.</em>
 </p>
 
 Reward Shaping raggiunge la soglia +10 molto prima e migliora il reward medio finale di 1,06 punti. Un segnale positivo intermedio per possibili intercettazioni costituisce una spiegazione plausibile: fornisce feedback prima che termini uno scambio. La valutazione senza bonus artificiale mostra che il miglioramento si riflette nelle effettive prestazioni di gioco, anziché nel semplice accumulo di ricompense aggiuntive. L'esperimento non isola tuttavia il meccanismo causale né determina l'entità ottimale del bonus.
@@ -408,7 +425,7 @@ Double DQN riduce l'errore medio con segno di circa il 54% e la percentuale di e
 </p>
 
 <p align="center">
-  <em>Figura 4. Confronto tra Linear Decay, Normalized Exponential Decay e Constant Epsilon: media mobile del reward originale degli ultimi 100 episodi di training.</em>
+  <em>Figura 6. Confronto tra Linear Decay, Normalized Exponential Decay e Constant Epsilon: media mobile del reward originale degli ultimi 100 episodi di training.</em>
 </p>
 
 Constant Epsilon raggiunge la soglia +10 con il 43,5% di step in meno rispetto al decadimento lineare e ottiene il reward medio finale più elevato tra le varianti di esplorazione. Il decadimento esponenziale normalizzato raggiunge +10 con il 27,3% di step in meno rispetto al decadimento lineare, ma il suo reward finale è inferiore di 0,44 punti. Raggiunge inoltre la soglia +15 prima delle altre due strategie. Questi risultati mostrano che un apprendimento iniziale più rapido non implica necessariamente prestazioni finali migliori.
@@ -428,7 +445,7 @@ Per l'analisi geometrica, 268.442 osservazioni presentano rilevazioni valide deg
 </p>
 
 <p align="center">
-  <em>Figura 5. Azione dominante, Action Gap medio e copertura degli stati in funzione del tempo stimato all&#x27;intercettazione e dell&#x27;altezza relativa prevista.</em>
+  <em>Figura 7. Azione dominante, Action Gap medio e copertura degli stati in funzione del tempo stimato all&#x27;intercettazione e dell&#x27;altezza relativa prevista.</em>
 </p>
 
 Negli stati a meno di due environment step stimati dal contatto, l'azione predominante è UP quando il target è sopra la racchetta (66,90%), NOOP quando è approssimativamente centrato (63,60%) e DOWN quando è sotto (78,90%). La regione centrale utilizza una tolleranza normalizzata di circa ±0,025, corrispondente a ±5,25 pixel dell'immagine originale. Queste frequenze descrivono la coerenza geometrica, non l'ottimalità verificata delle azioni.
