@@ -316,14 +316,7 @@ L'osservazione qualitativa delle mappe Grad-CAM evidenzia la presenza di salienz
 
 **Score Occlusion.** L'intervento consiste nell'oscuramento della regione superiore del frame RGB originale, sostituendo le prime 22 righe dell'immagine con il colore di sfondo dominante della regione selezionata. L'operazione viene eseguita prima della conversione in scala di grigi, del ridimensionamento e del frame stacking.
 
-Vengono confrontate due condizioni sperimentali:
-
-- **Original Input:** osservazioni originali, senza alterazioni.
-- **Score-Occluded Input:** osservazioni nelle quali viene oscurata la regione contenente il punteggio.
-
-Entrambe le condizioni utilizzano lo stesso checkpoint della baseline, senza riaddestramento o aggiornamento dei parametri della rete. Ciascuna condizione viene valutata su 100 episodi, utilizzando gli stessi seed (1000–1099), epsilon pari a 0,01 e la ricompensa originale dell'ambiente.
-
-Il confronto permette di analizzare l'effetto dell'intervento visivo sulle prestazioni dell'agente, mantenendo invariati il modello e il protocollo di valutazione.
+Vengono confrontate due condizioni sperimentali (Original Input e Score-Occluded Input) utilizzando lo stesso checkpoint della baseline, senza aggiornare i parametri della rete. Ciascuna condizione viene valutata su 100 episodi, con gli stessi seed (1000–1099), epsilon pari a 0,01 e la ricompensa originale dell'ambiente.
 
 **Paired Grad-CAM.** Per analizzare l'effetto dell'occlusione sulle mappe di salienza e sulle decisioni della rete, viene condotto un ulteriore esperimento su 300 stati campionati ogni cinque environment step da una traiettoria generata utilizzando l'input originale, con seed 1000, epsilon pari a 0,01 e un massimo di 1.500 environment step.
 
