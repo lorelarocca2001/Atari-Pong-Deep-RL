@@ -118,35 +118,41 @@ Durante il training, la politica epsilon-greedy seleziona un'azione casuale unif
 | Valutazione periodica | 5 episodi ogni 50.000 step, epsilon 0,01 |
 | Valutazione finale | 100 episodi, epsilon 0,01, seed 1000–1099 |
 
-La pipeline utilizza file di configurazione YAML per separare i parametri sperimentali dalla logica implementativa. I checkpoint consentono di ripristinare reti, ottimizzatore, Replay Buffer, stato dell'ambiente, frame stack e avanzamento dell'addestramento. Weights & Biases monitora ricompense di training, loss, esplorazione e metriche di valutazione. Le ricompense originali vengono registrate separatamente da quelle modificate per garantire la confrontabilità. Il training è stato condotto su Google Colab con accelerazione GPU.
+La pipeline utilizza file di configurazione YAML per separare i parametri sperimentali dalla logica implementativa. I checkpoint consentono di ripristinare reti, ottimizzatore, Replay Buffer, stato dell'ambiente, frame stack e avanzamento dell'addestramento. Weights & Biases monitora ricompense di training, loss, esplorazione e metriche di valutazione. Le ricompense originali vengono registrate separatamente da quelle modificate per garantire la confrontabilità. L'addestramento di tutte le configurazioni sperimentali è stato condotto su Google Colab utilizzando una GPU NVIDIA Tesla T4.
 
-Ogni configurazione aggiuntiva modifica un componente principale rispetto alla baseline. Le varianti sono valutate separatamente, senza combinarle in un unico modello finale.
+Ogni configurazione sperimentale introduce una modifica specifica rispetto alla baseline, al fine di analizzarne individualmente l'impatto sulla dinamica dell'apprendimento e sulle prestazioni finali dell'agente.
 
 ### 4.4 Reward Shaping
 
-La ricompensa standard di Pong non premia direttamente le intercettazioni riuscite. Per fornire un feedback più frequente, viene definita la ricompensa modificata:
+La ricompensa standard di Pong non premia direttamente le intercettazioni riuscite della pallina. Per fornire un segnale di apprendimento più frequente, viene introdotto un bonus di +0,05, definendo la ricompensa modificata:
 
 ```math
-r'_t=r_t+0.05I_t,
+r'_t=r_t+0.05I_t
 ```
 
-dove $`I_t`$ indica un possibile colpo della racchetta rilevato dall'euristica. Il detector traccia la coordinata orizzontale della pallina nei frame RGB originali e identifica il passaggio da un movimento verso destra a uno verso sinistra quando la coordinata precedente è almeno 115 pixel. Conserva l'ultima direzione di movimento non nulla e viene azzerato quando la rilevazione non è disponibile o termina un punto o un episodio. Il bonus non viene assegnato nelle transizioni in cui si segna un punto o termina l'episodio.
+dove $`I_t`$ è una variabile binaria che indica se viene riconosciuto un possibile colpo della racchetta mediante il RallyDetector euristico.
 
-**Funzionamento del RallyDetector euristico.** Il rilevatore mantiene due variabili interne: `previous_x`, relativa all'ultima coordinata orizzontale osservata, e `previous_direction`, relativa all'ultima direzione non nulla. Alla prima rilevazione inizializza la posizione senza segnalare un colpo. A ogni osservazione successiva calcola lo spostamento orizzontale e ne determina il segno:
+**Funzionamento del RallyDetector euristico.** Il rilevatore analizza la coordinata orizzontale della pallina estratta dai frame RGB originali e mantiene due variabili interne: `previous_x`, contenente l'ultima posizione orizzontale osservata, e `previous_direction`, contenente l'ultima direzione di movimento non nulla.
+
+Alla prima rilevazione viene inizializzata la posizione, mentre a ogni osservazione successiva si calcola lo spostamento orizzontale e se ne determina il segno:
 
 ```math
 \Delta x_t=x_t-x_{t-1},\qquad d_t^{x}=\mathrm{sign}(\Delta x_t).
 ```
 
-Un possibile colpo viene segnalato soltanto quando sono soddisfatte contemporaneamente tre condizioni:
+Un possibile colpo viene segnalato quando sono soddisfatte contemporaneamente tre condizioni:
 
-- L'ultima direzione non nulla è positiva (pallina in movimento verso destra).
-- La direzione corrente è negativa (pallina in movimento verso sinistra).
-- La coordinata precedente soddisfa `previous_x >= 115`, soglia che identifica la zona prossima alla racchetta destra.
+- L'ultima direzione non nulla è positiva (movimento verso destra).
+- La direzione corrente è negativa (movimento verso sinistra).
+- La coordinata precedente soddisfa `previous_x >= 115`, identificando la regione prossima alla racchetta dell'agente.
 
-Ad esempio, per le coordinate successive 110, 118, 123 e 119, l'ultima osservazione determina un'inversione da +1 a −1 con posizione precedente pari a 123: il detector restituisce `True`. Se lo spostamento è nullo, la posizione viene aggiornata ma l'ultima direzione non nulla viene conservata. Se la pallina non è rilevata, lo stato interno viene azzerato. Il detector restituisce un booleano; è il wrapper dell'ambiente ad applicare il bonus di +0,05, escludendo le transizioni di assegnazione di un punto o di fine episodio. Non viene verificata direttamente la collisione né l'allineamento verticale con la racchetta.
+Ad esempio, considerando le coordinate successive 110, 118, 123 e 119, l'ultima osservazione determina un'inversione della direzione da +1 a −1 con posizione precedente pari a 123. Il detector restituisce pertanto `True`, segnalando un possibile colpo.
 
-La ricompensa modificata viene memorizzata nel Replay Buffer e utilizzata nel TD Target. La ricompensa originale viene conservata per il monitoraggio e la valutazione. Il bonus non è potential-based e pertanto non garantisce la preservazione della politica ottimale originale; il detector può inoltre produrre falsi positivi e mancate rilevazioni.
+In caso di spostamento nullo, viene conservata l'ultima direzione non nulla. Lo stato interno viene azzerato quando la pallina non viene rilevata, viene assegnato un punto o termina l'episodio.
+
+Il wrapper dell'ambiente applica il bonus quando il detector segnala un possibile colpo, escludendo le transizioni in cui viene assegnato un punto o termina l'episodio. La ricompensa modificata viene memorizzata nel Replay Buffer e utilizzata nel calcolo del TD Target, mentre quella originale viene utilizzata per il monitoraggio delle prestazioni e la valutazione dell'agente.
+
+Il rilevamento è di natura euristica, poiché non verifica direttamente la collisione né l'allineamento verticale tra pallina e racchetta, e può pertanto produrre falsi positivi e mancate rilevazioni. Inoltre, il bonus introdotto non è potential-based e non garantisce quindi la preservazione della politica ottimale originale.
 
 ### 4.5 Double DQN
 
@@ -166,21 +172,45 @@ Per studiare la qualità delle stime, i Q-values delle azioni eseguite vengono c
 
 ### 4.6 Strategie di esplorazione
 
-Si confrontano tre scheduler. Sia $`f(t)=\min(t/500000,1)`$. Le strategie lineare ed esponenziale normalizzata condividono gli stessi estremi e la stessa durata del decadimento, mentre quella costante elimina la fase iniziale di decadimento:
+La strategia di esplorazione determina il compromesso tra la raccolta di nuove esperienze (exploration) e lo sfruttamento delle conoscenze già acquisite dall'agente (exploitation). Per analizzare l'impatto di tale compromesso sulla dinamica dell'apprendimento e sulle prestazioni finali, viene condotto un Ablation Study confrontando tre strategie di gestione del parametro epsilon della politica epsilon-greedy.
+
+Sia $`t`$ il numero di environment step trascorsi e sia:
 
 ```math
-\epsilon_{\mathrm{linear}}(t)=1-0.95f(t),
+f(t)=\min\left(\frac{t}{500000},1\right)
 ```
+
+la frazione normalizzata della fase di decadimento.
+
+**Linear Decay (Baseline).** Il parametro epsilon decresce linearmente da 1,0 a 0,05 durante i primi 500.000 environment step, favorendo una transizione graduale dall'esplorazione allo sfruttamento:
 
 ```math
-\epsilon_{\mathrm{exp}}(t)=0.05+0.95\frac{e^{-5f(t)}-e^{-5}}{1-e^{-5}},
+\epsilon_{\mathrm{linear}}(t)=1-0.95f(t)
 ```
+
+**Normalized Exponential Decay.** Il parametro epsilon diminuisce più rapidamente durante le fasi iniziali dell'addestramento, consentendo un passaggio anticipato verso lo sfruttamento. La normalizzazione della funzione esponenziale garantisce gli stessi valori iniziale e finale della strategia lineare e la stessa durata del decadimento. Il parametro di curvatura è fissato a 5:
 
 ```math
-\epsilon_{\mathrm{constant}}(t)=0.05.
+\epsilon_{\mathrm{exp}}(t)=0.05+0.95\frac{e^{-5f(t)}-e^{-5}}{1-e^{-5}}
 ```
 
-Tutte le strategie utilizzano quindi epsilon pari a 0,05 dopo 500.000 step. Le differenze nella quantità di esplorazione iniziale possono influenzare la distribuzione delle esperienze raccolte e il successivo apprendimento. Il confronto esponenziale modifica la forma del decadimento, cambiando anche l'esplorazione cumulativa.
+**Constant Epsilon.** Il parametro epsilon viene mantenuto costante a 0,05 durante l'intero addestramento, eliminando la fase iniziale di esplorazione intensiva e privilegiando fin dall'inizio lo sfruttamento delle stime correnti della rete:
+
+```math
+\epsilon_{\mathrm{constant}}(t)=0.05
+```
+
+A partire da 500.000 environment step, tutte e tre le configurazioni condividono la stessa probabilità di esplorazione. Le differenze riguardano quindi la gestione dell'esplorazione durante la fase iniziale dell'addestramento, che può influenzare la distribuzione delle esperienze raccolte nel Replay Buffer e, conseguentemente, il successivo processo di apprendimento.
+
+L'architettura della rete, il budget di training e gli altri iperparametri vengono mantenuti invariati, al fine di isolare sperimentalmente l'impatto delle differenti strategie di esplorazione.
+
+<p align="left">
+  <img src="../figures/exploration_strategies/epsilon_decay_strategies.png" alt="Confronto delle strategie di gestione del parametro epsilon" width="75%">
+</p>
+
+<p align="left">
+  <em>Figura 2. Evoluzione del parametro epsilon in funzione degli environment step per le tre strategie di esplorazione: Linear Decay, Normalized Exponential Decay e Constant Epsilon.</em>
+</p>
 
 ### 4.7 Visualizzazione e interpretabilità della politica
 
