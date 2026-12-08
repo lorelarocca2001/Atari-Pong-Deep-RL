@@ -362,7 +362,7 @@ Le tre metriche consentono di distinguere gli effetti dell'occlusione sulla rile
 
 ### 5.1 Prestazioni finali
 
-**Tabella 1.** Valutazione finale a sei milioni di environment step, utilizzando le ricompense originali di Pong in tutte le configurazioni. Le deviazioni standard descrivono la variabilità tra episodi di valutazione, non tra esecuzioni indipendenti di training.
+**Tabella 1.** Valutazione finale a sei milioni di environment step, utilizzando le ricompense originali di Pong in tutte le configurazioni. Le deviazioni standard sono calcolate sui 100 episodi di valutazione di ciascuna configurazione.
 
 | Modello | Reward medio | Std | Mediana | Min | Max | Win Rate | Differenza dalla baseline |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -372,11 +372,13 @@ Le tre metriche consentono di distinguere gli effetti dell'occlusione sulla rile
 | DQN + Constant Epsilon | 18,38 | 1,84 | 18 | 13 | 21 | 100% | +0,63 |
 | DQN + Exponential Decay | 17,31 | 2,22 | 18 | 11 | 21 | 100% | −0,44 |
 
-Tutte le cinque configurazioni vincono tutte le 100 partite valutate. Di conseguenza, la Win Rate da sola non distingue le prestazioni; il reward medio descrive il margine di vittoria. Reward Shaping e Double DQN ottengono i reward osservati più elevati e una minore variabilità tra episodi rispetto alla baseline. La differenza di 0,02 punti tra loro è troppo piccola per stabilire una superiorità sulla base delle sole statistiche riassuntive.
+Tutte le configurazioni vincono il 100% delle partite di valutazione, mostrando che anche la DQN baseline apprende una politica efficace. Il reward medio consente di distinguere le prestazioni in termini di margine di vittoria.
+
+Reward Shaping e Double DQN ottengono i risultati migliori, con incrementi rispettivamente di 1,06 e 1,04 punti rispetto alla baseline e una minore variabilità tra episodi. Constant Epsilon migliora il reward medio di 0,63 punti, mentre Normalized Exponential Decay registra una diminuzione di 0,44 punti. Reward Shaping e Double DQN conseguono risultati molto simili, con una differenza media di appena 0,02 punti.
 
 ### 5.2 Velocità di apprendimento e Reward Shaping
 
-La sample efficiency viene misurata descrittivamente mediante il primo attraversamento registrato della soglia +10 nella media mobile del reward originale degli ultimi 100 episodi di training. Non si tratta di una misura della convergenza persistente né del tempo effettivo di addestramento.
+**Sample Efficiency.** Per confrontare la velocità di apprendimento viene considerato il numero di environment step necessario al primo raggiungimento registrato della soglia +10 nella media mobile del reward originale degli ultimi 100 episodi di training.
 
 **Tabella 2.** Primo raggiungimento della soglia +10.
 
@@ -388,6 +390,10 @@ La sample efficiency viene misurata descrittivamente mediante il primo attravers
 | Exponential Decay | 2.209.347 | 27,3% |
 | Constant Epsilon | 1.717.075 | 43,5% |
 
+Tutte le varianti raggiungono la soglia prima della baseline. Constant Epsilon registra la maggiore riduzione delle interazioni necessarie, seguito da Reward Shaping, Normalized Exponential Decay e Double DQN.
+
+**Reward Shaping.**
+
 <p align="center">
   <img src="../figures/20261110_013313_dqn_baseline/learning_curves/comparison_reward_shaping_baseline.png" alt="Curve di apprendimento del Reward Shaping" width="80%">
 </p>
@@ -396,20 +402,24 @@ La sample efficiency viene misurata descrittivamente mediante il primo attravers
   <em>Figura 5. Curve di apprendimento che confrontano le ricompense originali della baseline e della configurazione Reward Shaping.</em>
 </p>
 
-Reward Shaping raggiunge la soglia +10 molto prima e migliora il reward medio finale di 1,06 punti. Un segnale positivo intermedio per possibili intercettazioni costituisce una spiegazione plausibile: fornisce feedback prima che termini uno scambio. La valutazione senza bonus artificiale mostra che il miglioramento si riflette nelle effettive prestazioni di gioco, anziché nel semplice accumulo di ricompense aggiuntive. L'esperimento non isola tuttavia il meccanismo causale né determina l'entità ottimale del bonus.
+Come mostrato in Figura 5, Reward Shaping raggiunge la soglia +10 dopo circa 1,86 milioni di environment step, contro i 3,04 milioni richiesti dalla baseline (−38,8%). Una possibile spiegazione risiede nella maggiore frequenza del feedback, che fornisce all'agente un segnale positivo anche prima della conclusione di uno scambio.
+
+L'incremento del reward medio finale di 1,06 punti, misurato utilizzando la ricompensa originale dell'ambiente, evidenzia un miglioramento delle prestazioni di gioco.
 
 ### 5.3 Double DQN e sovrastima empirica
 
 **Tabella 3.** Errori di stima dei Q-values rispetto ai ritorni scontati campionati.
 
-| Metrica | Baseline | Double DQN |
-| --- | ---: | ---: |
-| Errore medio con segno | 0,29173 | 0,13417 |
-| MAE | 0,34038 | 0,26491 |
-| RMSE | 0,46682 | 0,36641 |
-| Percentuale di errori positivi | 80,86% | 56,50% |
+| Metrica | Baseline | Double DQN | Variazione |
+| --- | ---: | ---: | ---: |
+| Errore medio con segno | 0,29173 | 0,13417 | −54,0% |
+| MAE | 0,34038 | 0,26491 | −22,2% |
+| RMSE | 0,46682 | 0,36641 | −21,3% |
+| Percentuale di errori positivi | 80,86% | 56,50% | −24,36 p.p. |
 
-Double DQN riduce l'errore medio con segno di circa il 54% e la percentuale di errori positivi di 24,36 punti percentuali. Diminuiscono anche MAE e RMSE. I risultati sono coerenti con la motivazione teorica della separazione tra selezione e valutazione dell'azione. Il reward medio finale aumenta di 1,04 punti, sebbene la baseline raggiunga prima le soglie iniziali zero e +5. Le evidenze indicano una minore sovrastima empirica sulle traiettorie osservate, non una misurazione diretta del bias rispetto a $`Q^*`$ né la dimostrazione che tale riduzione causi il miglioramento del reward.
+Double DQN riduce l'errore medio con segno del 54,0% e la frequenza degli errori positivi di 24,36 punti percentuali. La diminuzione di MAE e RMSE indica inoltre una maggiore corrispondenza tra i Q-values stimati e i ritorni scontati osservati.
+
+Questi risultati sono coerenti con la motivazione teorica di Double DQN, secondo cui la separazione tra selezione e valutazione delle azioni può mitigare la sovrastima. Sul piano prestazionale, il reward medio finale aumenta di 1,04 punti, sebbene la baseline raggiunga prima le soglie iniziali zero e +5.
 
 ### 5.4 Ablation delle strategie di esplorazione
 
@@ -421,33 +431,63 @@ Double DQN riduce l'errore medio con segno di circa il 54% e la percentuale di e
   <em>Figura 6. Confronto tra Linear Decay, Normalized Exponential Decay e Constant Epsilon: media mobile del reward originale degli ultimi 100 episodi di training.</em>
 </p>
 
-Constant Epsilon raggiunge la soglia +10 con il 43,5% di step in meno rispetto al decadimento lineare e ottiene il reward medio finale più elevato tra le varianti di esplorazione. Il decadimento esponenziale normalizzato raggiunge +10 con il 27,3% di step in meno rispetto al decadimento lineare, ma il suo reward finale è inferiore di 0,44 punti. Raggiunge inoltre la soglia +15 prima delle altre due strategie. Questi risultati mostrano che un apprendimento iniziale più rapido non implica necessariamente prestazioni finali migliori.
+Le curve di Figura 6 evidenziano differenti dinamiche di apprendimento. Constant Epsilon raggiunge per prima la soglia +10, richiedendo il 43,5% di interazioni in meno rispetto alla baseline, e ottiene il reward medio finale più elevato tra le tre strategie (18,38).
 
-L'epsilon iniziale più basso della configurazione costante potrebbe consentire di sfruttare prima le preferenze emergenti tra le azioni, modificando le esperienze nel Replay Buffer. Si tratta di una spiegazione plausibile, non di un effetto causale dimostrato. Dopo la fase di decadimento, tutte e tre le configurazioni utilizzano lo stesso epsilon, perciò le differenze successive non possono essere attribuite a differenti probabilità di esplorazione correnti.
+Normalized Exponential Decay raggiunge +10 con il 27,3% di step in meno rispetto al decadimento lineare e anticipa entrambe le alternative nel raggiungimento di +15, ma ottiene un reward finale inferiore alla baseline di 0,44 punti. Il confronto evidenzia come la velocità di raggiungimento delle soglie e la qualità della politica finale rappresentino due aspetti distinti dell’apprendimento.
 
-### 5.5 Visualizzazione della politica
+Una possibile interpretazione riguarda la distribuzione delle esperienze raccolte durante le prime fasi del training: una minore esplorazione iniziale può favorire lo sfruttamento anticipato delle preferenze emergenti della rete, influenzando la composizione del Replay Buffer e il successivo apprendimento. Le differenze persistono anche dopo il raggiungimento del medesimo valore di epsilon.
 
-L'analisi greedy della baseline raccoglie 311.283 transizioni in 100 episodi, con reward medio di 18,51 e 249 punti complessivamente subiti. Il reward superiore a quello della Tabella 1 viene misurato con una diversa impostazione dell'esplorazione, non con un diverso modello addestrato.
+### 5.5 Visualizzazione e interpretabilità della politica
 
-L'errore TD medio con segno è −0,00267, la deviazione standard è 0,06334 e l'errore TD assoluto medio è 0,03574. Circa il 94,51% delle transizioni presenta un errore TD assoluto non superiore a 0,10. Questi valori indicano una discreta coerenza con i target TD generati dalla rete negli stati osservati; non dimostrano l'accuratezza delle stime della funzione Q ottimale.
+L'analisi greedy della baseline comprende 311.283 transizioni in 100 episodi, con reward medio di 18,51 e 249 punti complessivamente subiti. Questa valutazione utilizza epsilon pari a 0, mentre quella della Tabella 1 utilizza epsilon pari a 0,01.
 
-Per l'analisi geometrica, 268.442 osservazioni presentano rilevazioni valide degli oggetti e 88.199 rientrano nel dominio definitivo delle heatmap di intercettazione. Delle 117 celle, 107 soddisfano i criteri di supporto.
+**Temporal Difference Error.** La distribuzione degli errori TD presenta una media prossima allo zero (−0,00267), una deviazione standard di 0,06334 e un errore assoluto medio di 0,03574. Il 94,51% delle transizioni presenta un errore assoluto non superiore a 0,10. La concentrazione degli errori intorno allo zero evidenzia una buona coerenza tra i Q-values stimati e i target di bootstrap nelle traiettorie osservate.
+
+<p align="center">
+  <img src="../figures/20261110_013313_dqn_baseline/policy_analysis/td_error_distribution.png" alt="Distribuzione degli errori TD con segno" width="80%">
+</p>
+
+<p align="center">
+  <em>Figura 7. Distribuzione degli errori TD con segno sulle 311.283 transizioni; frequenze in scala logaritmica.</em>
+</p>
+
+<p align="center">
+  <img src="../figures/20261110_013313_dqn_baseline/policy_analysis/absolute_td_error_distribution.png" alt="Distribuzione degli errori TD assoluti" width="80%">
+</p>
+
+<p align="center">
+  <em>Figura 8. Distribuzione degli errori TD assoluti; frequenze in scala logaritmica.</em>
+</p>
+
+**Action Advantages.** La Figura 9 mostra l'evoluzione dei Q-values centrati per le tre azioni nell'episodio 42, selezionato come esempio qualitativo. La rappresentazione rende visibili le variazioni delle preferenze relative nel corso della partita, distinguendo gli stati con valori simili da quelli in cui una o più azioni si discostano maggiormente dalla media.
+
+<p align="center">
+  <img src="../figures/20261110_013313_dqn_baseline/policy_analysis/q_value_advantages.png" alt="Q-values centrati per NOOP, UP e DOWN" width="80%">
+</p>
+
+<p align="center">
+  <em>Figura 9. Action Advantages nell’episodio 42 della valutazione greedy; i valori sono centrati rispetto alla media delle tre azioni.</em>
+</p>
+
+**Policy Heatmaps: Dominant Action e State Coverage.** Delle 311.283 transizioni, 268.442 presentano rilevazioni valide degli oggetti e 88.199 rientrano nel dominio delle heatmap di intercettazione. 107 delle 117 celle soddisfano i criteri minimi di supporto.
 
 <p align="center">
   <img src="../figures/20261110_013313_dqn_baseline/policy_analysis/policy_heatmap_interception_time.png" alt="Policy Heatmaps" width="100%">
 </p>
 
 <p align="center">
-  <em>Figura 7. Azione dominante, Action Gap medio e copertura degli stati in funzione del tempo stimato all&#x27;intercettazione e dell&#x27;altezza relativa prevista.</em>
+  <em>Figura 10. Azione dominante, Action Gap medio e copertura degli stati in funzione del tempo stimato all&#x27;intercettazione e dell&#x27;altezza relativa prevista.</em>
 </p>
 
-Negli stati a meno di due environment step stimati dal contatto, l'azione predominante è UP quando il target è sopra la racchetta (66,90%), NOOP quando è approssimativamente centrato (63,60%) e DOWN quando è sotto (78,90%). La regione centrale utilizza una tolleranza normalizzata di circa ±0,025, corrispondente a ±5,25 pixel dell'immagine originale. Queste frequenze descrivono la coerenza geometrica, non l'ottimalità verificata delle azioni.
+Negli stati con tempo stimato all'intercettazione inferiore a due step, l'azione prevalente è UP quando il target è sopra la racchetta (66,90%), NOOP quando è approssimativamente allineato (63,60%) e DOWN quando è sotto (78,90%). La regione centrale corrisponde a una tolleranza normalizzata di circa ±0,025 (±5,25 pixel del frame originale).
 
-L'Action Gap medio aumenta da 0,003965 nell'intervallo 20–30 step a 0,570863 nell'intervallo 0–2 step, una differenza di circa 144 volte. Ciò indica preferenze più marcate tra le azioni in prossimità del contatto imminente. Il comportamento si osserva in tutti i 100 episodi di valutazione confrontando le rispettive medie degli intervalli. Le curve dei valori centrati delle azioni completano le heatmap mostrando l'evoluzione delle preferenze lungo una traiettoria. Il gap non è una misura calibrata di confidenza e non garantisce la correttezza della decisione.
+Questi risultati suggeriscono che l'agente abbia appreso preferenze coerenti con la dinamica del gioco, pur ricevendo esclusivamente osservazioni visive.
+
+**Mean Action Gap.** Il gap medio aumenta da 0,003965 nell'intervallo 20–30 step a 0,570863 nell'intervallo 0–2 step, risultando circa 144 volte superiore in prossimità dell'intercettazione. La stessa relazione si osserva in tutti i 100 episodi confrontando le rispettive medie degli intervalli. Ciò suggerisce che le preferenze della rete diventino più marcate quando la pallina si avvicina al piano di contatto.
 
 ### 5.6 Score Occlusion e Paired Grad-CAM
 
-L'osservazione qualitativa delle Grad-CAM evidenzia salienza positiva non soltanto intorno agli oggetti di gioco, ma anche nella regione del punteggio. L'esperimento di occlusione sulla baseline verifica se la rimozione di questa regione visiva modifica le prestazioni o le preferenze tra le azioni.
+**Impatto sulle prestazioni.**
 
 **Tabella 4.** Valutazione della baseline con e senza occlusione del punteggio.
 
@@ -458,7 +498,11 @@ L'osservazione qualitativa delle Grad-CAM evidenzia salienza positiva non soltan
 | Punti subiti medi | 3,25 | 2,16 |
 | Win Rate | 100% | 100% |
 
-Il reward medio migliora di 1,09 punti, corrispondenti a una riduzione del 33,54% dei punti subiti. Dei 100 episodi appaiati per seed, 55 migliorano, 18 rimangono invariati e 27 peggiorano. Un t-test per campioni appaiati restituisce $`t(99)=4.165`$ e $`p=6.67\times10^{-5}`$, con intervallo di confidenza al 95% pari a [0,57; 1,61] per la differenza media. Il test bilaterale di Wilcoxon per ranghi con segno restituisce $`p=8.82\times10^{-5}`$. I risultati supportano il miglioramento per questo checkpoint nelle condizioni dell'intervento studiato, subordinatamente alle ipotesi dell'analisi appaiata.
+L'oscuramento aumenta il reward medio di 1,09 punti e riduce i punti subiti del 33,54%, mantenendo invariata la Win Rate. Poiché tutti gli episodi sono vinti, le prime due metriche esprimono lo stesso miglioramento del margine di vittoria. Tra i 100 episodi appaiati per seed, 55 migliorano, 18 rimangono invariati e 27 peggiorano.
+
+Il miglioramento è supportato dal t-test per campioni appaiati ($`t(99)=4.165`$, $`p=6.67\times10^{-5}`$) e dal test bilaterale di Wilcoxon ($`p=8.82\times10^{-5}`$). L'intervallo di confidenza al 95% della differenza media è [0,57; 1,61].
+
+**Impatto sulla salienza visiva e sulle decisioni.**
 
 **Tabella 5.** Paired Grad-CAM e sensibilità decisionale della baseline.
 
@@ -471,9 +515,9 @@ Il reward medio migliora di 1,09 punti, corrispondenti a una riduzione del 33,54
 | Action Change Rate greedy | 16,0% (48/300) |
 | Differenza assoluta media dei Q-values | 0,02415 |
 
-L'intervento modifica le azioni greedy nonostante la configurazione di gioco sottostante rimanga invariata in ciascuno stato appaiato. La riduzione relativa della massa di salienza non dimostra che la rete attribuisca maggiore rilevanza alla pallina. Nel complesso, i risultati sono coerenti con una possibile dipendenza subottimale della baseline dalle informazioni presenti nella regione del punteggio. Quest'ultimo potrebbe comunque contenere informazioni utili sull'orizzonte residuo dell'episodio.
+L'analisi Paired Grad-CAM evidenzia una riduzione relativa del 45% della frazione media di salienza nella regione del punteggio, calcolata sulle 281 coppie valide. L'Action Change Rate del 16% mostra inoltre che l'occlusione modifica l'azione greedy in 48 dei 300 stati campionati, nonostante la configurazione di gioco sottostante rimanga invariata. La differenza assoluta media dei Q-values è pari a 0,02415.
 
-Le osservazioni preliminari riportate per le altre configurazioni suggeriscono differenze di reward più contenute in seguito all'occlusione. I risultati numerici completi non sono inclusi qui; pertanto non si sostiene né un'equivalenza formale tra condizioni per tutti i modelli, né un beneficio generalizzato sulle prestazioni. Rilevanza visiva, sensibilità delle singole decisioni e impatto aggregato sulle prestazioni devono essere considerati quantità distinte.
+Nel complesso, la sensibilità delle decisioni all’occlusione e il miglioramento del reward osservato suggeriscono una possibile dipendenza subottimale della baseline dalle informazioni visive del punteggio. L’effetto prestazionale è riferito al checkpoint analizzato.
 
 ## 6. Conclusioni e limitazioni
 
