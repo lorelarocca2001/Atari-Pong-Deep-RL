@@ -214,15 +214,39 @@ L'architettura della rete, il budget di training e gli altri iperparametri vengo
 
 ### 4.7 Visualizzazione e interpretabilità della politica
 
-Il checkpoint della baseline viene analizzato su 100 episodi greedy (epsilon 0, seed 1000–1099). Il protocollo differisce dalla valutazione finale delle prestazioni. Gli errori TD con segno e assoluti misurano la coerenza con i target di bootstrap appresi. Per visualizzare le preferenze relative tra le azioni, si definiscono i valori centrati:
+Al fine di comprendere il comportamento decisionale dell'agente oltre le metriche prestazionali, viene condotta un'analisi quantitativa e qualitativa della politica appresa dalla DQN. L'analisi considera la distribuzione degli errori temporali, le preferenze relative tra le azioni, la coerenza geometrica delle decisioni e la rilevanza delle informazioni visive.
+
+Il checkpoint finale della baseline viene analizzato su 100 episodi utilizzando una politica puramente greedy (epsilon pari a 0) e seed compresi tra 1000 e 1099, senza effettuare aggiornamenti dei parametri della rete.
+
+**Temporal Difference Error.** La distribuzione degli errori TD, sia con segno sia in valore assoluto, viene analizzata per valutare la coerenza delle stime della rete con i rispettivi target di bootstrap:
+
+```math
+\delta_t=r_t+\gamma(1-d_t)\max_{a'}Q_{\theta^-}(s_{t+1},a')-Q_\theta(s_t,a_t).
+```
+
+Valori contenuti dell'errore TD indicano una maggiore coerenza con il target negli stati osservati, senza necessariamente implicare una stima accurata della funzione valore-azione ottimale.
+
+**Action Advantages.** Per analizzare le preferenze relative tra le azioni indipendentemente dal livello medio dei Q-values di uno stato, vengono definiti i valori centrati:
 
 ```math
 A_c(s,a)=Q(s,a)-\frac{1}{3}\sum_{b\in\mathcal A}Q(s,b).
 ```
 
-Si tratta di Q-values centrati a fini descrittivi, non di una funzione advantage appresa indipendentemente. L'Action Gap è la differenza tra il maggiore e il secondo maggiore Q-value.
+Un valore positivo indica che l'azione presenta un Q-value superiore alla media delle azioni disponibili, mentre un valore negativo indica un Q-value inferiore alla media. La visualizzazione temporale di tali valori permette di osservare come le preferenze della rete evolvano durante una partita.
 
-Per le Policy Heatmaps, le posizioni della pallina e della racchetta vengono estratte dai frame RGB mediante euristiche di elaborazione delle immagini. Le velocità sono stimate da osservazioni valide successive. Per una pallina in avvicinamento, il tempo stimato al piano di contatto è $`T=(x_c-x_b)/v_x`$. La posizione verticale viene proiettata ipotizzando velocità costante tra le riflessioni sulle pareti. Ponendo $`L=y_{\max}-y_{\min}`$:
+Questa quantità rappresenta una misura descrittiva e non una funzione advantage appresa indipendentemente.
+
+**Modellazione geometrica dell'intercettazione.** Per interpretare le decisioni dell'agente in relazione alla dinamica del gioco, le posizioni della pallina e della racchetta vengono estratte dai frame RGB mediante euristiche di elaborazione delle immagini. Le componenti della velocità della pallina vengono stimate attraverso osservazioni valide successive.
+
+Per una pallina in movimento verso la racchetta dell'agente, il tempo stimato al piano di contatto è:
+
+```math
+T=\frac{x_c-x_b}{v_x},
+```
+
+dove $`x_c`$ rappresenta la coordinata orizzontale del piano di contatto, $`x_b`$ la posizione orizzontale corrente della pallina e $`v_x`$ la componente orizzontale della velocità stimata.
+
+La posizione verticale prevista al momento dell'intercettazione viene calcolata assumendo una velocità costante tra le riflessioni sulle pareti orizzontali. Indicando con $`y_{\min}`$ e $`y_{\max}`$ i limiti verticali del movimento della pallina e ponendo $`L=y_{\max}-y_{\min}`$, si ottiene:
 
 ```math
 z=(y_b+v_yT-y_{\min})\bmod(2L),
@@ -232,23 +256,97 @@ z=(y_b+v_yT-y_{\min})\bmod(2L),
 y_{\mathrm{pred}}=y_{\min}+\min(z,2L-z).
 ```
 
-Lo spostamento verticale normalizzato del target è $`\Delta y=(y_{\mathrm{pred}}-y_p)/H`$, dove $`H=210`$ è l'altezza dell'immagine originale e $`y_p`$ il centro della racchetta. Valori negativi indicano un target sopra la racchetta. Queste variabili geometriche sono calcolate esclusivamente per l'analisi e non vengono mai fornite alla DQN.
-
-Le osservazioni valide con $`0<T<30`$ sono raggruppate in una griglia non uniforme di 13 × 9 celle, affinata in prossimità dello spostamento nullo. Ogni cella rappresenta l'azione greedy dominante, l'Action Gap medio oppure il conteggio delle osservazioni. Le mappe dell'azione dominante e del gap richiedono almeno 20 osservazioni provenienti da almeno due episodi; in caso di parità non viene assegnata un'unica azione dominante.
-
-Grad-CAM viene adattata per spiegare il Q-value di un'azione selezionata anziché uno score di classificazione. Date le feature map $`F^k`$, i pesi ottenuti mediando spazialmente i gradienti e la mappa di salienza positiva sono:
+Lo spostamento verticale normalizzato tra la posizione prevista della pallina e il centro della racchetta è quindi definito come:
 
 ```math
-\alpha_k=\frac{1}{hw}\sum_{i,j}\frac{\partial Q(s,a)}{\partial F^k_{ij}},\qquad M=\mathrm{ReLU}\left(\sum_k\alpha_kF^k\right).
+\Delta y=\frac{y_{\mathrm{pred}}-y_p}{H},
 ```
 
-Viene utilizzato il primo layer convoluzionale (`features.0`, risoluzione spaziale 20 × 20) per ottenere una localizzazione più fine dei piccoli oggetti di gioco. Questa è una scelta deliberatamente diversa dall'impiego convenzionale dell'ultimo layer convoluzionale e non garantisce una maggiore fedeltà delle spiegazioni.
+dove $`H=210`$ rappresenta l'altezza del frame RGB originale e $`y_p`$ la coordinata verticale del centro della racchetta.
 
-### 4.8 Protocollo di Score Occlusion
+Valori negativi indicano un'intercettazione prevista sopra la racchetta, valori positivi un'intercettazione prevista sotto di essa e valori prossimi allo zero un sostanziale allineamento.
 
-L'esperimento sul punteggio confronta l'input originale con un input in cui le prime 22 righe RGB vengono sostituite dal colore di sfondo dominante della regione selezionata, prima della conversione in grayscale e del frame stacking. Si utilizzano gli stessi pesi addestrati in entrambe le condizioni; ciascuna condizione viene valutata su 100 episodi con epsilon 0,01 e seed 1000–1099.
+**Costruzione delle Policy Heatmaps.** Le osservazioni valide con tempo stimato all'intercettazione compreso tra 0 e 30 environment step, estremi esclusi, vengono raggruppate in una griglia non uniforme di 13 × 9 celle, con maggiore risoluzione in prossimità dell'allineamento verticale. A partire da tale rappresentazione vengono costruite tre heatmap:
 
-Una separata analisi Paired Grad-CAM campiona 300 stati ogni cinque step dalla traiettoria originale (seed 1000, epsilon 0,01, massimo 1.500 step). Per ciascuno stato vengono valutati sia lo stack originale sia quello oscurato, mantenendo come target di entrambe le mappe l'azione greedy originale. Le visualizzazioni appaiate condividono un massimo di normalizzazione. Le metriche comprendono la frazione di massa di salienza positiva nella regione del punteggio, l'Action Change Rate e la differenza assoluta media dei Q-values. Le mappe con massa nulla sono escluse dal confronto delle frazioni di salienza.
+- **Dominant Action:** rappresenta l'azione greedy selezionata più frequentemente in ciascuna cella, consentendo di analizzare la coerenza delle decisioni rispetto alla geometria dell'intercettazione.
+- **Mean Action Gap:** rappresenta il valore medio, per ciascuna cella, della differenza tra il maggiore e il secondo maggiore Q-value. L'Action Gap viene definito come:
+
+  ```math
+  G(s)=Q_{(1)}(s)-Q_{(2)}(s),
+  ```
+
+  dove $`Q_{(1)}(s)`$ e $`Q_{(2)}(s)`$ rappresentano rispettivamente il maggiore e il secondo maggiore Q-value nello stato considerato. Un gap elevato indica una preferenza più marcata per l'azione greedy rispetto alla migliore alternativa, ma non costituisce una misura calibrata della confidenza della rete. Questa heatmap permette di individuare le regioni in cui la rete discrimina maggiormente le azioni.
+
+- **State Coverage:** rappresenta il numero di osservazioni appartenenti a ciascuna cella, fornendo informazioni sul supporto empirico delle altre due visualizzazioni.
+
+Le prime due heatmap richiedono almeno 20 osservazioni provenienti da almeno due episodi distinti per cella. In caso di parità tra le frequenze delle azioni più frequenti, non viene identificata un'unica azione dominante.
+
+Tutte le informazioni geometriche vengono estratte esclusivamente a fini di interpretabilità e non vengono mai fornite in ingresso alla DQN.
+
+**Grad-CAM.** Per analizzare la rilevanza delle informazioni visive rispetto alle decisioni dell'agente, Grad-CAM viene adattata al contesto del Deep Reinforcement Learning utilizzando come quantità target il Q-value di un'azione selezionata, anziché uno score di classificazione.
+
+Date le feature map $`F^k`$ di un layer convoluzionale, di dimensioni spaziali $`h\times w`$, vengono calcolati i pesi:
+
+```math
+\alpha_k=\frac{1}{hw}\sum_{i,j}\frac{\partial Q(s,a)}{\partial F^k_{ij}}.
+```
+
+La mappa di salienza positiva è ottenuta mediante:
+
+```math
+M=\mathrm{ReLU}\left(\sum_k\alpha_kF^k\right).
+```
+
+Viene selezionato il primo layer convoluzionale (`features.0`), caratterizzato da una risoluzione spaziale di 20 × 20, per ottenere una localizzazione spaziale più fine rispetto agli strati convoluzionali successivi, considerata la ridotta dimensione degli oggetti presenti in Atari Pong.
+
+Questa scelta differisce dall'applicazione convenzionale di Grad-CAM all'ultimo layer convoluzionale e non garantisce necessariamente una maggiore fedeltà delle spiegazioni.
+
+### 4.8 Score Occlusion e Paired Grad-CAM
+
+L'osservazione qualitativa delle mappe Grad-CAM evidenzia la presenza di salienza anche nella regione dell'immagine contenente il punteggio. Tale osservazione motiva un esperimento volto a investigare se la dipendenza della rete dalle informazioni visive presenti in questa regione possa risultare subottimale rispetto alle prestazioni di gioco.
+
+**Score Occlusion.** L'intervento consiste nell'oscuramento della regione superiore del frame RGB originale, sostituendo le prime 22 righe dell'immagine con il colore di sfondo dominante della regione selezionata. L'operazione viene eseguita prima della conversione in scala di grigi, del ridimensionamento e del frame stacking.
+
+Vengono confrontate due condizioni sperimentali:
+
+- **Original Input:** osservazioni originali, senza alterazioni.
+- **Score-Occluded Input:** osservazioni nelle quali viene oscurata la regione contenente il punteggio.
+
+Entrambe le condizioni utilizzano lo stesso checkpoint della baseline, senza riaddestramento o aggiornamento dei parametri della rete. Ciascuna condizione viene valutata su 100 episodi, utilizzando gli stessi seed (1000–1099), epsilon pari a 0,01 e la ricompensa originale dell'ambiente.
+
+Il confronto permette di analizzare l'effetto dell'intervento visivo sulle prestazioni dell'agente, mantenendo invariati il modello e il protocollo di valutazione.
+
+**Paired Grad-CAM.** Per analizzare l'effetto dell'occlusione sulle mappe di salienza e sulle decisioni della rete, viene condotto un ulteriore esperimento su 300 stati campionati ogni cinque environment step da una traiettoria generata utilizzando l'input originale, con seed 1000, epsilon pari a 0,01 e un massimo di 1.500 environment step.
+
+Per ciascuno stato vengono costruiti due input corrispondenti alla medesima configurazione di gioco: uno originale e uno con la regione del punteggio oscurata.
+
+Le mappe Grad-CAM vengono calcolate utilizzando come target, in entrambe le condizioni, l'azione greedy selezionata dalla rete sull'input originale. Le visualizzazioni appaiate condividono lo stesso massimo di normalizzazione, rendendo confrontabile l'intensità relativa delle mappe all'interno di ciascuna coppia.
+
+L'analisi quantitativa considera tre metriche.
+
+**Score Region Saliency Fraction.** Misura la frazione della massa complessiva della mappa Grad-CAM localizzata nella regione del punteggio:
+
+```math
+S_{\mathrm{score}}(M)=\frac{\sum_{(i,j)\in\Omega_{\mathrm{score}}}M_{ij}}{\sum_{(i,j)\in\Omega}M_{ij}},
+```
+
+dove $`\Omega_{\mathrm{score}}`$ rappresenta la regione del punteggio e $`\Omega`$ l'intero dominio spaziale della mappa di salienza. Le coppie in cui almeno una mappa presenta massa complessiva nulla vengono escluse dal confronto appaiato delle frazioni di salienza.
+
+**Action Change Rate (ACR).** Misura la proporzione di stati per i quali l'oscuramento della regione del punteggio modifica l'azione greedy selezionata dalla rete:
+
+```math
+\mathrm{ACR}=\frac{1}{N}\sum_{i=1}^{N}\mathbf{1}\left[a_i^{\mathrm{orig}}\neq a_i^{\mathrm{occ}}\right],
+```
+
+dove $`N`$ è il numero di stati campionati, $`a_i^{\mathrm{orig}}`$ e $`a_i^{\mathrm{occ}}`$ rappresentano le azioni greedy ottenute rispettivamente dall'input originale e da quello oscurato e $`\mathbf{1}`$ è la funzione indicatrice.
+
+**Mean Absolute Q-value Difference.** Quantifica la variazione media delle stime dei Q-values prodotta dall'intervento visivo, considerando tutte le azioni disponibili:
+
+```math
+D_Q=\frac{1}{N|\mathcal A|}\sum_{i=1}^{N}\sum_{a\in\mathcal A}\left|Q_\theta(s_i^{\mathrm{orig}},a)-Q_\theta(s_i^{\mathrm{occ}},a)\right|.
+```
+
+Le tre metriche consentono di distinguere gli effetti dell'occlusione sulla rilevanza visiva, sulla selezione delle azioni e sulle stime dei valori delle azioni. Il loro confronto con le prestazioni aggregate dell'agente permette di investigare una possibile dipendenza subottimale dalle informazioni presenti nella regione del punteggio.
 
 ## 5. Risultati e discussione
 
