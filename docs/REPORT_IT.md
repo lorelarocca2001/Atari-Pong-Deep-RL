@@ -267,7 +267,7 @@ dove $`H=210`$ rappresenta l'altezza del frame RGB originale e $`y_p`$ la coordi
 Valori negativi indicano un'intercettazione prevista sopra la racchetta, valori positivi un'intercettazione prevista sotto di essa e valori prossimi allo zero un sostanziale allineamento.
 
 <p align="center">
-  <img src="../figures/geometric_interception.PNG" alt="Schema della modellazione geometrica dell’intercettazione" width="100%">
+  <img src="../figures/geometric_interception.PNG" alt="Schema della modellazione geometrica dell’intercettazione" width="80%">
 </p>
 
 <p align="center">
@@ -358,7 +358,7 @@ D_Q=\frac{1}{N|\mathcal A|}\sum_{i=1}^{N}\sum_{a\in\mathcal A}\left|Q_\theta(s_i
 Le tre metriche consentono di distinguere gli effetti dell'occlusione sulla rilevanza visiva, sulla selezione delle azioni e sulle stime dei valori delle azioni. Il loro confronto con le prestazioni aggregate dell'agente permette di investigare una possibile dipendenza subottimale dalle informazioni presenti nella regione del punteggio.
 
 <p align="center">
-  <img src="../figures/score_occlusion_analysis_diagram.PNG" alt="Schema illustrativo del protocollo Score Occlusion" width="100%">
+  <img src="../figures/score_occlusion_analysis_diagram.PNG" alt="Schema illustrativo del protocollo Score Occlusion" width="80%">
 </p>
 
 <p align="center">
