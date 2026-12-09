@@ -15,6 +15,12 @@ Additional experiments investigate exploration schedules, Double DQN, and rally-
 
 > 📖 **Official Report:** For theoretical details, architecture, experimental analysis, and limitations, see [REPORT.md](docs/REPORT.md).
 
+## 🎮 Gameplay Demo
+
+The following demo showcases the trained DQN agent playing Atari Pong. The X-Ray visualization combines gameplay, network observations, Grad-CAM saliency maps, and Q-value estimates for each available action.
+
+<!-- Upload gameplay_demo.mp4 here using the GitHub web editor to insert the video URL. -->
+
 ## 🛠 Technical Reproducibility
 
 ### 1. Data and Environment Setup
