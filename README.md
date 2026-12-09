@@ -19,7 +19,7 @@ Additional experiments investigate exploration schedules, Double DQN, and rally-
 
 The following demo showcases the trained DQN agent playing Atari Pong. The X-Ray visualization combines gameplay, network observations, Grad-CAM saliency maps, and Q-value estimates for each available action.
 
-<!-- Upload gameplay_demo.mp4 here using the GitHub web editor to insert the video URL. -->
+https://github.com/user-attachments/assets/af5db40e-ebd1-4287-8f33-d552d5af8006
 
 ## 🛠 Technical Reproducibility
 
