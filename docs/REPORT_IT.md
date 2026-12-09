@@ -33,7 +33,7 @@ Il principale valore aggiunto del progetto risiede nell'integrazione tra ottimiz
 
 ### 3.1 Ambiente e generazione delle esperienze
 
-A differenza dell'apprendimento supervisionato, il progetto non utilizza un dataset statico etichettato né una suddivisione tradizionale in training e test set. Le esperienze vengono generate dinamicamente attraverso l'interazione con l'ambiente `ALE/Pong-v5` mediante Gymnasium. Ogni environment step produce una transizione costituita dallo stato corrente, dall'azione selezionata, dalla ricompensa osservata, dallo stato successivo e dall'indicatore di fine episodio:
+A differenza dell'apprendimento supervisionato, il progetto non utilizza un dataset statico etichettato né una suddivisione tradizionale in training e test set. Le esperienze vengono generate dinamicamente attraverso l'interazione con l'ambiente `ALE/Pong-v5` mediante Gymnasium. L’ambiente si basa sull’Arcade Learning Environment (Bellemare et al., 2013). Ogni environment step produce una transizione costituita dallo stato corrente, dall'azione selezionata, dalla ricompensa osservata, dallo stato successivo e dall'indicatore di fine episodio:
 
 ```math
 e_t=(s_t,a_t,r_t,s_{t+1},d_t).
@@ -53,7 +53,7 @@ Una deque a lunghezza fissa conserva i quattro frame preprocessati più recenti.
 
 ### 4.1 Architettura della baseline
 
-La baseline è una DQN convoluzionale con tre layer convoluzionali e una testa fully connected per la stima dei valori delle azioni. Negli esperimenti definitivi tutte le attivazioni dei layer nascosti sono ReLU. Le tre uscite sono stime reali non vincolate del ritorno scontato associato a NOOP, UP e DOWN, non probabilità di classe.
+La baseline si ispira alla Deep Q-Network proposta da Mnih et al. (2015) ed è costituita da tre layer convoluzionali e una testa fully connected per la stima dei valori delle azioni. Negli esperimenti definitivi tutte le attivazioni dei layer nascosti sono ReLU. Le tre uscite sono stime reali non vincolate del ritorno scontato associato a NOOP, UP e DOWN, non probabilità di classe.
 
 | Layer | Configurazione | Forma in uscita (batch escluso) |
 | --- | --- | --- |
@@ -152,11 +152,11 @@ In caso di spostamento nullo, viene conservata l'ultima direzione non nulla. Lo 
 
 Il wrapper dell'ambiente applica il bonus quando il detector segnala un possibile colpo, escludendo le transizioni in cui viene assegnato un punto o termina l'episodio. La ricompensa modificata viene memorizzata nel Replay Buffer e utilizzata nel calcolo del TD Target, mentre quella originale viene utilizzata per il monitoraggio delle prestazioni e la valutazione dell'agente.
 
-Il rilevamento è di natura euristica, poiché non verifica direttamente la collisione né l'allineamento verticale tra pallina e racchetta, e può pertanto produrre falsi positivi e mancate rilevazioni. Inoltre, il bonus introdotto non è potential-based e non garantisce quindi la preservazione della politica ottimale originale.
+Il rilevamento è di natura euristica, poiché non verifica direttamente la collisione né l'allineamento verticale tra pallina e racchetta, e può pertanto produrre falsi positivi e mancate rilevazioni. Inoltre, il bonus introdotto non è potential-based e non garantisce quindi la preservazione della politica ottimale originale, secondo il quadro teorico di Ng et al. (1999).
 
 ### 4.5 Double DQN
 
-La DQN standard utilizza il massimo delle stime della Target Network sia per selezionare sia per valutare l'azione. L'operatore massimo applicato a stime rumorose può introdurre un bias positivo. Double DQN separa le due operazioni:
+La DQN standard utilizza il massimo delle stime della Target Network sia per selezionare sia per valutare l'azione. L'operatore massimo applicato a stime rumorose può introdurre un bias positivo. Double DQN, proposta da van Hasselt et al. (2016), separa le due operazioni:
 
 ```math
 a^*=\arg\max_{a'}Q_\theta(s_{t+1},a'),
@@ -292,7 +292,7 @@ Le prime due heatmap richiedono almeno 20 osservazioni provenienti da almeno due
 
 Tutte le informazioni geometriche vengono estratte esclusivamente a fini di interpretabilità e non vengono mai fornite in ingresso alla DQN.
 
-**Grad-CAM.** Per analizzare la rilevanza delle informazioni visive rispetto alle decisioni dell'agente, Grad-CAM viene adattata al contesto del Deep Reinforcement Learning utilizzando come quantità target il Q-value di un'azione selezionata, anziché uno score di classificazione.
+**Grad-CAM.** Per analizzare la rilevanza delle informazioni visive rispetto alle decisioni dell'agente, Grad-CAM, introdotta da Selvaraju et al. (2017), viene adattata al contesto del Deep Reinforcement Learning utilizzando come quantità target il Q-value di un'azione selezionata, anziché uno score di classificazione.
 
 Date le feature map $`F^k`$ di un layer convoluzionale, di dimensioni spaziali $`h\times w`$, vengono calcolati i pesi:
 
@@ -451,7 +451,7 @@ L'analisi della politica appresa dalla baseline viene condotta su 100 episodi ut
   <em>Figura 7. Distribuzione degli errori TD con segno sulle 311.283 transizioni; frequenze in scala logaritmica.</em>
 </p>
 
-**Action Advantages.** La Figura 9 mostra l'evoluzione dei Q-values centrati per le tre azioni durante l'episodio 97, selezionato come esempio qualitativo. Per gran parte della partita, i valori rimangono prossimi allo zero, indicando una ridotta discriminazione tra le azioni disponibili. Si osservano tuttavia intervalli temporali caratterizzati da variazioni più pronunciate, in cui la rete manifesta preferenze decisionali più marcate.
+**Action Advantages.** La Figura 8 mostra l'evoluzione dei Q-values centrati per le tre azioni durante l'episodio 97, selezionato come esempio qualitativo. Per gran parte della partita, i valori rimangono prossimi allo zero, indicando una ridotta discriminazione tra le azioni disponibili. Si osservano tuttavia intervalli temporali caratterizzati da variazioni più pronunciate, in cui la rete manifesta preferenze decisionali più marcate.
 
 Il grafico evidenzia quindi come il grado di discriminazione tra le azioni vari in funzione dello stato di gioco. Per comprendere se tale comportamento sia legato alla dinamica della pallina e, in particolare, alla sua prossimità all'intercettazione, viene condotta un'ulteriore analisi quantitativa mediante le Policy Heatmaps.
 
@@ -460,7 +460,7 @@ Il grafico evidenzia quindi come il grado di discriminazione tra le azioni vari 
 </p>
 
 <p align="center">
-  <em>Figura 9. Action Advantages nell’episodio 97 della valutazione greedy; i valori sono centrati rispetto alla media delle tre azioni.</em>
+  <em>Figura 8. Action Advantages nell’episodio 97 della valutazione greedy; i valori sono centrati rispetto alla media delle tre azioni.</em>
 </p>
 
 **Policy Heatmaps: Dominant Action e State Coverage.** Delle 311.283 transizioni, 268.442 presentano rilevazioni valide degli oggetti e 88.199 rientrano nel dominio delle heatmap di intercettazione. 107 delle 117 celle soddisfano i criteri minimi di supporto.
@@ -470,7 +470,7 @@ Il grafico evidenzia quindi come il grado di discriminazione tra le azioni vari 
 </p>
 
 <p align="center">
-  <em>Figura 10. Azione dominante, Action Gap medio e copertura degli stati in funzione del tempo stimato all&#x27;intercettazione e dell&#x27;altezza relativa prevista.</em>
+  <em>Figura 9. Azione dominante, Action Gap medio e copertura degli stati in funzione del tempo stimato all&#x27;intercettazione e dell&#x27;altezza relativa prevista.</em>
 </p>
 
 L'osservazione della Mean Action Gap Heatmap evidenzia come, quando il tempo stimato all'intercettazione è elevato, la maggior parte delle celle presenti una colorazione scura, corrispondente a valori ridotti dell'Action Gap. In tali stati, la rete manifesta preferenze poco marcate tra le azioni disponibili. In prossimità dell'intercettazione, in particolare nell'intervallo tra 0 e 2 environment step, emergono invece valori sensibilmente più elevati, evidenziando una maggiore discriminazione tra le azioni.
@@ -517,6 +517,16 @@ Il miglioramento è supportato dal t-test per campioni appaiati ($`t(99)=4.165`$
 
 L'analisi Paired Grad-CAM evidenzia una riduzione relativa del 45% della frazione media di salienza nella regione del punteggio, calcolata sulle 281 coppie valide. L'Action Change Rate del 16% mostra inoltre che l'occlusione modifica l'azione greedy in 48 dei 300 stati campionati, nonostante la configurazione di gioco sottostante rimanga invariata. La differenza assoluta media dei Q-values è pari a 0,02415.
 
+**Esempio qualitativo di Paired Grad-CAM.** La Figura 10 mostra un confronto appaiato relativo allo step 150 della traiettoria originale con seed 1000. Nell'input originale, la salienza positiva è concentrata nella regione del punteggio, mentre nell'input oscurato emerge una risposta più marcata in prossimità della racchetta e della pallina sul lato sinistro del campo. In questo specifico stato, la frazione di salienza nella regione del punteggio passa dal 100% all'1,33%, mentre l'azione greedy rimane UP in entrambe le condizioni. L'esempio mostra come l'occlusione possa modificare la distribuzione della salienza e le stime dei Q-values anche in assenza di una variazione dell'azione selezionata.
+
+<p align="center">
+  <img src="../experiments/results/20261110_013313_dqn_baseline/paired_gradcam/comparison_1000_00500.png" alt="Confronto sperimentale Paired Grad-CAM con input originale e punteggio oscurato" width="80%">
+</p>
+
+<p align="center">
+  <em>Figura 10. Esempio sperimentale di Paired Grad-CAM (seed 1000, step 150, layer features.0, azione target UP). A sinistra l'input originale, a destra l'input con punteggio oscurato. Le due mappe condividono il massimo di normalizzazione.</em>
+</p>
+
 Nel complesso, la sensibilità delle decisioni all’occlusione e il miglioramento del reward osservato suggeriscono una possibile dipendenza subottimale della baseline dalle informazioni visive del punteggio. L’effetto prestazionale è riferito al checkpoint analizzato.
 
 ## 6. Conclusioni e limitazioni
@@ -536,6 +546,10 @@ Le analisi di interpretabilità mostrano che l'agente sviluppa preferenze decisi
 ### 7.1 Ripartizione dei contributi
 
 - **Lorenzo La Rocca**: unico contributore del progetto. Responsabile dell'implementazione e dell'integrazione dell'ambiente, della DQN e della pipeline di training, della configurazione e dell'esecuzione degli esperimenti, dell'analisi dei risultati quantitativi e qualitativi, della documentazione e della presentazione finale.
+
+### 7.2 Utilizzo dell'intelligenza artificiale
+
+ChatGPT (OpenAI) è stato utilizzato durante l'intero progetto come assistente di programmazione per: scrittura e debug delle implementazioni PyTorch, configurazione dell'infrastruttura di training, progettazione del sistema di configurazione degli esperimenti e redazione della documentazione. Tutte le scelte architetturali, le decisioni di design sperimentale e le interpretazioni dei risultati sono state effettuate dallo studente. L'implementazione è stata revisionata, compresa e validata ad ogni passaggio.
 
 ### 7.3 Riferimenti bibliografici
 
