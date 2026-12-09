@@ -520,7 +520,7 @@ L'analisi Paired Grad-CAM evidenzia una riduzione relativa del 45% della frazion
 **Esempio qualitativo di Paired Grad-CAM.** La Figura 10 mostra un confronto appaiato relativo allo step 150 della traiettoria originale con seed 1000. Nell'input originale, la salienza positiva è concentrata nella regione del punteggio, mentre nell'input oscurato emerge una risposta più marcata in prossimità della racchetta e della pallina sul lato sinistro del campo. In questo specifico stato, la frazione di salienza nella regione del punteggio passa dal 100% all'1,33%, mentre l'azione greedy rimane UP in entrambe le condizioni. L'esempio mostra come l'occlusione possa modificare la distribuzione della salienza e le stime dei Q-values anche in assenza di una variazione dell'azione selezionata.
 
 <p align="center">
-  <img src="../experiments/results/20261110_013313_dqn_baseline/paired_gradcam/comparison_1000_00500.png" alt="Confronto sperimentale Paired Grad-CAM con input originale e punteggio oscurato" width="80%">
+  <img src="../experiments/results/20261110_013313_dqn_baseline/paired_gradcam/comparison_1000_00500.png" alt="Confronto sperimentale Paired Grad-CAM con input originale e punteggio oscurato" width="60%">
 </p>
 
 <p align="center">
