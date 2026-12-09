@@ -274,7 +274,7 @@ Valori negativi indicano un'intercettazione prevista sopra la racchetta, valori 
   <em>Figura 3. Schema illustrativo della stima del tempo di contatto, della proiezione della traiettoria con riflessioni e dello spostamento verticale normalizzato. Si adotta la convenzione delle coordinate immagine, con y crescente verso il basso (i limiti verticali nello schema sono invertiti).</em>
 </p>
 
-**Costruzione delle Policy Heatmaps.** Le osservazioni valide con tempo stimato all'intercettazione compreso tra 0 e 30 environment step, estremi esclusi, vengono raggruppate in una griglia non uniforme di 13 × 9 celle, con maggiore risoluzione in prossimità dell'allineamento verticale. A partire da tale rappresentazione vengono costruite tre heatmap:
+**Costruzione delle Policy Heatmaps.** Le osservazioni valide con tempo stimato all'intercettazione compreso tra 0 e 30 environment step, estremi esclusi, vengono raggruppate in una griglia non uniforme di 13 × 9 celle. La discretizzazione dello spostamento verticale normalizzato presenta una maggiore risoluzione in prossimità dello zero, dove anche piccole variazioni della posizione relativa prevista della pallina possono influenzare la scelta tra il mantenimento della posizione della racchetta (NOOP) e un movimento correttivo (UP o DOWN). Tale scelta consente di analizzare più dettagliatamente il comportamento decisionale dell'agente in condizioni di sostanziale allineamento verticale.
 
 - **Dominant Action:** rappresenta l'azione greedy selezionata più frequentemente in ciascuna cella, consentendo di analizzare la coerenza delle decisioni rispetto alla geometria dell'intercettazione.
 - **Mean Action Gap:** rappresenta il valore medio, per ciascuna cella, della differenza tra il maggiore e il secondo maggiore Q-value, permettendo di individuare le regioni in cui la rete discrimina maggiormente le azioni.
@@ -419,7 +419,7 @@ L'incremento del reward medio finale di 1,06 punti, misurato utilizzando la rico
 
 Double DQN riduce l'errore medio con segno del 54,0% e la frequenza degli errori positivi di 24,36 punti percentuali. La diminuzione di MAE e RMSE indica inoltre una maggiore corrispondenza tra i Q-values stimati e i ritorni scontati osservati.
 
-Questi risultati sono coerenti con la motivazione teorica di Double DQN, secondo cui la separazione tra selezione e valutazione delle azioni può mitigare la sovrastima. Sul piano prestazionale, il reward medio finale aumenta di 1,04 punti, sebbene la baseline raggiunga prima le soglie iniziali zero e +5.
+Questi risultati sono coerenti con la motivazione teorica di Double DQN, secondo cui la separazione tra selezione e valutazione delle azioni può mitigare la sovrastima dei Q-values. Sul piano prestazionale, il reward medio finale aumenta di 1,04 punti, sebbene la baseline raggiunga prima le soglie iniziali zero e +5.
 
 ### 5.4 Ablation delle strategie di esplorazione
 
@@ -439,7 +439,7 @@ Una possibile interpretazione riguarda la distribuzione delle esperienze raccolt
 
 ### 5.5 Visualizzazione e interpretabilità della politica
 
-L'analisi greedy della baseline comprende 311.283 transizioni in 100 episodi, con reward medio di 18,51 e 249 punti complessivamente subiti. Questa valutazione utilizza epsilon pari a 0, mentre quella della Tabella 1 utilizza epsilon pari a 0,01.
+L'analisi della politica appresa dalla baseline viene condotta su 100 episodi utilizzando una strategia puramente greedy (epsilon pari a 0). Vengono raccolte complessivamente 311.283 transizioni, ottenendo un reward medio di 18,51 e un totale di 249 punti subiti. La differente impostazione del parametro epsilon rispetto alla valutazione della Tabella 1 (epsilon pari a 0,01) distingue i due protocolli sperimentali.
 
 **Temporal Difference Error.** La distribuzione degli errori TD presenta una media prossima allo zero (−0,00267), una deviazione standard di 0,06334 e un errore assoluto medio di 0,03574. Il 94,51% delle transizioni presenta un errore assoluto non superiore a 0,10. La concentrazione degli errori intorno allo zero evidenzia una buona coerenza tra i Q-values stimati e i target di bootstrap nelle traiettorie osservate.
 
@@ -451,18 +451,12 @@ L'analisi greedy della baseline comprende 311.283 transizioni in 100 episodi, co
   <em>Figura 7. Distribuzione degli errori TD con segno sulle 311.283 transizioni; frequenze in scala logaritmica.</em>
 </p>
 
-<p align="center">
-  <img src="../figures/20261110_013313_dqn_baseline/policy_analysis/absolute_td_error_distribution.png" alt="Distribuzione degli errori TD assoluti" width="80%">
-</p>
+**Action Advantages.** La Figura 9 mostra l'evoluzione dei Q-values centrati per le tre azioni durante l'episodio 42, selezionato come esempio qualitativo. Per gran parte della partita, i valori rimangono prossimi allo zero, indicando una ridotta discriminazione tra le azioni disponibili. Si osservano tuttavia intervalli temporali caratterizzati da variazioni più pronunciate, in cui la rete manifesta preferenze decisionali più marcate.
+
+Il grafico evidenzia quindi come il grado di discriminazione tra le azioni vari in funzione dello stato di gioco. Per comprendere se tale comportamento sia legato alla dinamica della pallina e, in particolare, alla sua prossimità all'intercettazione, viene condotta un'ulteriore analisi quantitativa mediante le Policy Heatmaps.
 
 <p align="center">
-  <em>Figura 8. Distribuzione degli errori TD assoluti; frequenze in scala logaritmica.</em>
-</p>
-
-**Action Advantages.** La Figura 9 mostra l'evoluzione dei Q-values centrati per le tre azioni nell'episodio 42, selezionato come esempio qualitativo. La rappresentazione rende visibili le variazioni delle preferenze relative nel corso della partita, distinguendo gli stati con valori simili da quelli in cui una o più azioni si discostano maggiormente dalla media.
-
-<p align="center">
-  <img src="../figures/20261110_013313_dqn_baseline/policy_analysis/q_value_advantages.png" alt="Q-values centrati per NOOP, UP e DOWN" width="80%">
+  <img src="../figures/20261110_013313_dqn_baseline/policy_analysis/q_value_advantages.png" alt="Q-values centrati per NOOP, UP e DOWN" width="100%">
 </p>
 
 <p align="center">
@@ -479,11 +473,11 @@ L'analisi greedy della baseline comprende 311.283 transizioni in 100 episodi, co
   <em>Figura 10. Azione dominante, Action Gap medio e copertura degli stati in funzione del tempo stimato all&#x27;intercettazione e dell&#x27;altezza relativa prevista.</em>
 </p>
 
-Negli stati con tempo stimato all'intercettazione inferiore a due step, l'azione prevalente è UP quando il target è sopra la racchetta (66,90%), NOOP quando è approssimativamente allineato (63,60%) e DOWN quando è sotto (78,90%). La regione centrale corrisponde a una tolleranza normalizzata di circa ±0,025 (±5,25 pixel del frame originale).
+In prossimità dell'intercettazione, considerando gli stati con un tempo di contatto stimato inferiore a due environment step, emerge una chiara corrispondenza tra le azioni selezionate e la posizione prevista della pallina rispetto alla racchetta. L'agente privilegia UP quando il target si trova al di sopra della racchetta (66,90%), DOWN quando si trova al di sotto (78,90%) e NOOP in condizioni di sostanziale allineamento verticale (63,60%). Quest'ultima condizione è definita da una tolleranza normalizzata di ±0,025, equivalente a ±5,25 pixel del frame originale.
 
-Questi risultati suggeriscono che l'agente abbia appreso preferenze coerenti con la dinamica del gioco, pur ricevendo esclusivamente osservazioni visive.
+I risultati suggeriscono che la DQN abbia appreso autonomamente una strategia di controllo coerente con la geometria dell'intercettazione, ricavando dalle sole osservazioni visive le informazioni necessarie per orientare il movimento della racchetta in funzione della traiettoria della pallina.
 
-**Mean Action Gap.** Il gap medio aumenta da 0,003965 nell'intervallo 20–30 step a 0,570863 nell'intervallo 0–2 step, risultando circa 144 volte superiore in prossimità dell'intercettazione. La stessa relazione si osserva in tutti i 100 episodi confrontando le rispettive medie degli intervalli. Ciò suggerisce che le preferenze della rete diventino più marcate quando la pallina si avvicina al piano di contatto.
+**Mean Action Gap.** Il gap medio aumenta da 0,003965 nell'intervallo 20–30 step a 0,570863 nell'intervallo 0–2 step, risultando circa 144 volte superiore in prossimità dell'intercettazione. La stessa relazione si osserva in tutti i 100 episodi confrontando le rispettive medie degli intervalli. Ciò rafforza l'idea che le preferenze della rete diventino più marcate quando la pallina si avvicina al piano di contatto.
 
 ### 5.6 Score Occlusion e Paired Grad-CAM
 
