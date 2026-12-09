@@ -522,7 +522,7 @@ L'analisi Paired Grad-CAM evidenzia una riduzione relativa del 45% della frazion
 Sebbene l'azione greedy rimanga UP in entrambe le condizioni, l'occlusione modifica i Q-values e determina un incremento dell'Action Gap da 0,14907 a 0,24604 (+65,05%). Questo esempio evidenzia come l'intervento visivo possa influenzare le preferenze decisionali della rete anche senza modificare l'azione selezionata.
 
 <p align="center">
-  <img src="../experiments/results/20261110_013313_dqn_baseline/paired_gradcam/comparison_1000_00500.png" alt="Confronto sperimentale Paired Grad-CAM con input originale e punteggio oscurato" width="80%">
+  <img src="../experiments/results/20261110_013313_dqn_baseline/paired_gradcam/comparison_1000_00500.png" alt="Confronto sperimentale Paired Grad-CAM con input originale e punteggio oscurato" width="60%">
 </p>
 
 <p align="center">
