@@ -517,14 +517,16 @@ Il miglioramento è supportato dal t-test per campioni appaiati ($`t(99)=4.165`$
 
 L'analisi Paired Grad-CAM evidenzia una riduzione relativa del 45% della frazione media di salienza nella regione del punteggio, calcolata sulle 281 coppie valide. L'Action Change Rate del 16% mostra inoltre che l'occlusione modifica l'azione greedy in 48 dei 300 stati campionati, nonostante la configurazione di gioco sottostante rimanga invariata. La differenza assoluta media dei Q-values è pari a 0,02415.
 
-**Esempio qualitativo di Paired Grad-CAM.** La Figura 10 mostra un confronto appaiato relativo allo step 150 della traiettoria originale con seed 1000. Nell'input originale, la salienza positiva è concentrata nella regione del punteggio, mentre nell'input oscurato emerge una risposta più marcata in prossimità della racchetta e della pallina sul lato sinistro del campo. In questo specifico stato, la frazione di salienza nella regione del punteggio passa dal 100% all'1,33%, mentre l'azione greedy rimane UP in entrambe le condizioni. L'esempio mostra come l'occlusione possa modificare la distribuzione della salienza e le stime dei Q-values anche in assenza di una variazione dell'azione selezionata.
+**Esempio qualitativo di Paired Grad-CAM.** La Figura 10 mostra un esempio qualitativo di Paired Grad-CAM relativo allo step 500 della traiettoria generata con seed 1000. Nell'input originale si osserva una salienza localizzata anche in corrispondenza delle cifre del punteggio. A seguito dell'occlusione, la distribuzione spaziale della salienza cambia, mostrando una maggiore rilevanza nella regione inferiore del campo di gioco.
+
+Sebbene l'azione greedy rimanga UP in entrambe le condizioni, l'occlusione modifica i Q-values e determina un incremento dell'Action Gap da 0,14907 a 0,24604 (+65,05%). Questo esempio evidenzia come l'intervento visivo possa influenzare le preferenze decisionali della rete anche senza modificare l'azione selezionata.
 
 <p align="center">
-  <img src="../experiments/results/20261110_013313_dqn_baseline/paired_gradcam/comparison_1000_00500.png" alt="Confronto sperimentale Paired Grad-CAM con input originale e punteggio oscurato" width="60%">
+  <img src="../figures/20261110_013313_dqn_baseline/score_occlusion/paired_gradcam_example.png" alt="Confronto sperimentale Paired Grad-CAM con input originale e punteggio oscurato" width="80%">
 </p>
 
 <p align="center">
-  <em>Figura 10. Esempio sperimentale di Paired Grad-CAM (seed 1000, step 150, layer features.0, azione target UP). A sinistra l'input originale, a destra l'input con punteggio oscurato. Le due mappe condividono il massimo di normalizzazione.</em>
+  <em>Figura 10. Confronto Paired Grad-CAM tra input originale e Score-Occluded Input per il seed 1000, allo step 500. Le mappe sono calcolate sul primo layer convoluzionale (features.0), utilizzando UP come azione target e condividendo lo stesso massimo di normalizzazione.</em>
 </p>
 
 Nel complesso, la sensibilità delle decisioni all’occlusione e il miglioramento del reward osservato suggeriscono una possibile dipendenza subottimale della baseline dalle informazioni visive del punteggio. L’effetto prestazionale è riferito al checkpoint analizzato.
@@ -549,7 +551,9 @@ Le analisi di interpretabilità mostrano che l'agente sviluppa preferenze decisi
 
 ### 7.2 Utilizzo dell'intelligenza artificiale
 
-ChatGPT (OpenAI) è stato utilizzato durante l'intero progetto come assistente di programmazione per: scrittura e debug delle implementazioni PyTorch, configurazione dell'infrastruttura di training, progettazione del sistema di configurazione degli esperimenti e redazione della documentazione. Tutte le scelte architetturali, le decisioni di design sperimentale e le interpretazioni dei risultati sono state effettuate dallo studente. L'implementazione è stata revisionata, compresa e validata ad ogni passaggio.
+Durante lo sviluppo del progetto è stato utilizzato ChatGPT (OpenAI) come strumento di supporto alla programmazione e allo studio. Il suo impiego ha riguardato la comprensione degli algoritmi di Deep Reinforcement Learning, la scrittura e il debugging del codice PyTorch, la configurazione della pipeline di addestramento su Google Colab, lo sviluppo delle procedure di valutazione e visualizzazione, il supporto nell'analisi dei risultati e la redazione e revisione della documentazione tecnica e della presentazione finale.
+
+Le scelte progettuali e metodologiche, la configurazione e l'esecuzione degli esperimenti e l'interpretazione finale dei risultati rimangono sotto la responsabilità dell'autore, che ha esaminato, compreso e verificato i contenuti e le soluzioni adottate.
 
 ### 7.3 Riferimenti bibliografici
 
