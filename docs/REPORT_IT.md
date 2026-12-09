@@ -522,7 +522,7 @@ L'analisi Paired Grad-CAM evidenzia una riduzione relativa del 45% della frazion
 Sebbene l'azione greedy rimanga UP in entrambe le condizioni, l'occlusione modifica i Q-values e determina un incremento dell'Action Gap da 0,14907 a 0,24604 (+65,05%). Questo esempio evidenzia come l'intervento visivo possa influenzare le preferenze decisionali della rete anche senza modificare l'azione selezionata.
 
 <p align="center">
-  <img src="../experiments/results/20261110_013313_dqn_baseline/score_occlusion/comparison_1000_00500.png" alt="Confronto sperimentale Paired Grad-CAM con input originale e punteggio oscurato" width="80%">
+  <img src="../experiments/results/20261110_013313_dqn_baseline/paired_gradcam/comparison_1000_00500.png" alt="Confronto sperimentale Paired Grad-CAM con input originale e punteggio oscurato" width="80%">
 </p>
 
 <p align="center">
@@ -551,9 +551,7 @@ Le analisi di interpretabilità mostrano che l'agente sviluppa preferenze decisi
 
 ### 7.2 Utilizzo dell'intelligenza artificiale
 
-Durante lo sviluppo del progetto è stato utilizzato ChatGPT (OpenAI) come strumento di supporto alla programmazione e allo studio. Il suo impiego ha riguardato la comprensione degli algoritmi di Deep Reinforcement Learning, la scrittura e il debugging del codice PyTorch, la configurazione della pipeline di addestramento su Google Colab, lo sviluppo delle procedure di valutazione e visualizzazione, il supporto nell'analisi dei risultati e la redazione e revisione della documentazione tecnica e della presentazione finale.
-
-Le scelte progettuali e metodologiche, la configurazione e l'esecuzione degli esperimenti e l'interpretazione finale dei risultati rimangono sotto la responsabilità dell'autore, che ha esaminato, compreso e verificato i contenuti e le soluzioni adottate.
+ChatGPT (OpenAI) è stato utilizzato durante l'intero progetto come assistente di programmazione per: scrittura e debug delle implementazioni PyTorch, configurazione dell'infrastruttura di training, progettazione del sistema di configurazione degli esperimenti e redazione della documentazione. Tutte le scelte architetturali, le decisioni di design sperimentale e le interpretazioni dei risultati sono state effettuate dallo studente. L'implementazione è stata revisionata, compresa e validata ad ogni passaggio.
 
 ### 7.3 Riferimenti bibliografici
 
