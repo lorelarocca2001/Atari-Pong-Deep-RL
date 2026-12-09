@@ -451,7 +451,7 @@ L'analisi della politica appresa dalla baseline viene condotta su 100 episodi ut
   <em>Figura 7. Distribuzione degli errori TD con segno sulle 311.283 transizioni; frequenze in scala logaritmica.</em>
 </p>
 
-**Action Advantages.** La Figura 9 mostra l'evoluzione dei Q-values centrati per le tre azioni durante l'episodio 42, selezionato come esempio qualitativo. Per gran parte della partita, i valori rimangono prossimi allo zero, indicando una ridotta discriminazione tra le azioni disponibili. Si osservano tuttavia intervalli temporali caratterizzati da variazioni più pronunciate, in cui la rete manifesta preferenze decisionali più marcate.
+**Action Advantages.** La Figura 9 mostra l'evoluzione dei Q-values centrati per le tre azioni durante l'episodio 97, selezionato come esempio qualitativo. Per gran parte della partita, i valori rimangono prossimi allo zero, indicando una ridotta discriminazione tra le azioni disponibili. Si osservano tuttavia intervalli temporali caratterizzati da variazioni più pronunciate, in cui la rete manifesta preferenze decisionali più marcate.
 
 Il grafico evidenzia quindi come il grado di discriminazione tra le azioni vari in funzione dello stato di gioco. Per comprendere se tale comportamento sia legato alla dinamica della pallina e, in particolare, alla sua prossimità all'intercettazione, viene condotta un'ulteriore analisi quantitativa mediante le Policy Heatmaps.
 
@@ -460,7 +460,7 @@ Il grafico evidenzia quindi come il grado di discriminazione tra le azioni vari 
 </p>
 
 <p align="center">
-  <em>Figura 9. Action Advantages nell’episodio 42 della valutazione greedy; i valori sono centrati rispetto alla media delle tre azioni.</em>
+  <em>Figura 9. Action Advantages nell’episodio 97 della valutazione greedy; i valori sono centrati rispetto alla media delle tre azioni.</em>
 </p>
 
 **Policy Heatmaps: Dominant Action e State Coverage.** Delle 311.283 transizioni, 268.442 presentano rilevazioni valide degli oggetti e 88.199 rientrano nel dominio delle heatmap di intercettazione. 107 delle 117 celle soddisfano i criteri minimi di supporto.
