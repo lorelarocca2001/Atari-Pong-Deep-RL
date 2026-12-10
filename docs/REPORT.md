@@ -433,9 +433,9 @@ Questi risultati sono coerenti con la motivazione teorica di Double DQN, secondo
 
 Le curve di Figura 6 evidenziano differenti dinamiche di apprendimento. Constant Epsilon raggiunge per prima la soglia +10, richiedendo il 43,5% di interazioni in meno rispetto alla baseline, e ottiene il reward medio finale più elevato tra le tre strategie (18,38).
 
-Normalized Exponential Decay raggiunge +10 con il 27,3% di step in meno rispetto al decadimento lineare e anticipa entrambe le alternative nel raggiungimento di +15, ma ottiene un reward finale inferiore alla baseline di 0,44 punti. Il confronto evidenzia come la velocità di raggiungimento delle soglie e la qualità della politica finale rappresentino due aspetti distinti dell’apprendimento.
+Una possibile spiegazione del vantaggio osservato per Constant rispetto alle strategie con decadimento risiede nella dinamica di raccolta delle esperienze nelle fasi iniziali dell'addestramento. In un ambiente con spazio delle azioni discreto e ridotto come Pong (tre azioni disponibili), la necessità di un'esplorazione casuale prolungata è attenuata: mantenere epsilon pari a 0.05 fin dall'inizio consente di sfruttare precocemente le stime emergenti della rete, modellando la distribuzione delle transizioni nel Replay Buffer con effetti duraturi anche una volta allineato il valore di epsilon tra tutte le configurazioni.   
 
-Una possibile interpretazione riguarda la distribuzione delle esperienze raccolte durante le prime fasi del training: una minore esplorazione iniziale può favorire lo sfruttamento anticipato delle preferenze emergenti della rete, influenzando la composizione del Replay Buffer e il successivo apprendimento. Le differenze persistono anche dopo il raggiungimento del medesimo valore di epsilon.
+Normalized Exponential Decay raggiunge +10 con il 27,3% di step in meno rispetto al decadimento lineare, ma ottiene un reward finale inferiore alla baseline di 0,44 punti. Il confronto evidenzia come la velocità di raggiungimento delle soglie e la qualità della politica finale rappresentino due aspetti distinti dell’apprendimento.
 
 ### 5.5 Visualizzazione e interpretabilità della politica
 
